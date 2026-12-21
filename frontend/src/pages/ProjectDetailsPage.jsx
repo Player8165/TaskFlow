@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Plus, UserPlus, UserMinus, ArrowLeft, LayoutGrid, List as ListIcon, Search, GripVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { invalidatePrefix } from '../utils/cache';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
@@ -143,6 +144,8 @@ export default function ProjectDetailsPage() {
           : [],
       });
       setTasks((prev) => [data.data.task, ...prev]);
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
       toast.success('Task created');
       setTaskModalOpen(false);
       reset();
@@ -171,6 +174,8 @@ export default function ProjectDetailsPage() {
       setTasks((prev) =>
         prev.map((t) => (t._id === targetTask._id ? data.data.task : t))
       );
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
       toast.success(`Moved to ${targetStatus}`);
     } catch (err) {
       // Rollback optimistic update on API failure

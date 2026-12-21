@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ArrowLeft, Send, Trash2, Clock, Edit } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { invalidatePrefix } from '../utils/cache';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
@@ -111,6 +112,8 @@ export default function TaskDetailsPage() {
 
       const { data } = await api.put(`/tasks/${id}`, payload);
       setTask(data.data.task);
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
       toast.success('Task updated');
       setEditModalOpen(false);
       const activityRes = await api.get(`/tasks/${id}/activity`);
@@ -124,6 +127,8 @@ export default function TaskDetailsPage() {
     try {
       const { data } = await api.patch(`/tasks/${id}/status`, { status: newStatus });
       setTask(data.data.task);
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
       toast.success(`Status updated to ${newStatus}`);
       const activityRes = await api.get(`/tasks/${id}/activity`);
       setActivity(activityRes.data.data.activity);
@@ -165,6 +170,8 @@ export default function TaskDetailsPage() {
     if (!window.confirm('Delete this task?')) return;
     try {
       await api.delete(`/tasks/${id}`);
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
       toast.success('Task deleted');
       navigate(`/projects/${task.projectId._id}`);
     } catch (err) {

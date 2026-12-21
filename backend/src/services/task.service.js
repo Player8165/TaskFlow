@@ -120,8 +120,12 @@ export const listTasks = async (query, user) => {
     filter.projectId = projectId;
   }
 
+  const andClauses = [];
+
   if (mine === 'true') {
-    filter.assignedTo = user._id;
+    andClauses.push({
+      $or: [{ assignedTo: user._id }, { createdBy: user._id, assignedTo: null }],
+    });
   } else if (assignedTo) {
     filter.assignedTo = assignedTo;
   }
@@ -130,11 +134,17 @@ export const listTasks = async (query, user) => {
   if (priority) filter.priority = priority;
 
   if (search) {
-    filter.$or = [
-      { title: { $regex: search, $options: 'i' } },
-      { description: { $regex: search, $options: 'i' } },
-      { labels: { $regex: search, $options: 'i' } },
-    ];
+    andClauses.push({
+      $or: [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { labels: { $regex: search, $options: 'i' } },
+      ],
+    });
+  }
+
+  if (andClauses.length > 0) {
+    filter.$and = andClauses;
   }
 
   const skip = (page - 1) * limit;

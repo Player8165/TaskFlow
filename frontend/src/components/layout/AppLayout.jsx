@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { logoutUser } from '../../features/auth/authSlice';
+import api from '../../api/axios';
+import { getCached, setCached } from '../../utils/cache';
 import Avatar from '../ui/Avatar';
 
 export default function AppLayout() {
@@ -20,6 +22,39 @@ export default function AppLayout() {
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  // Preload core page chunks & warm SWR cache in background for instant tab switching
+  useEffect(() => {
+    if (!user?.id) return;
+    const timer = setTimeout(() => {
+      import('../../pages/DashboardPage');
+      import('../../pages/ProjectPage');
+      import('../../pages/MyTasksPage');
+      import('../../pages/ProfilePage');
+      if (user.role === 'Admin' || user.role === 'Manager') {
+        import('../../pages/TeamPage');
+      }
+
+      if (!getCached('dashboard')) {
+        api.get('/dashboard').then((r) => setCached('dashboard', r.data.data)).catch(() => {});
+      }
+      if (!getCached('projects:1::')) {
+        api
+          .get('/projects', { params: { page: 1, limit: 9 } })
+          .then((r) => setCached('projects:1::', r.data.data))
+          .catch(() => {});
+      }
+      if (!getCached('tasks:mine:dueDate:asc:1:::')) {
+        api
+          .get('/tasks', {
+            params: { mine: 'true', sortBy: 'dueDate', order: 'asc', page: 1, limit: 10 },
+          })
+          .then((r) => setCached('tasks:mine:dueDate:asc:1:::', r.data.data))
+          .catch(() => {});
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [user?.id, user?.role]);
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },

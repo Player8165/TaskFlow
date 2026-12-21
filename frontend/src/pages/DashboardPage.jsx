@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { FolderKanban, Activity, CheckCircle2, AlertTriangle, Calendar, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
+import { getCached, setCached } from '../utils/cache';
 import Badge from '../components/ui/Badge';
 import { LoadingState, ErrorState, EmptyState } from '../components/ui/StateViews';
 
@@ -26,20 +27,22 @@ const PRIORITY_BAR_COLORS = {
 
 export default function DashboardPage() {
   const { user } = useSelector((state) => state.auth);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cachedDashboard = getCached('dashboard');
+  const [data, setData] = useState(cachedDashboard || null);
+  const [loading, setLoading] = useState(!cachedDashboard);
   const [error, setError] = useState(null);
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
+  const loadDashboard = useCallback(async ({ silent = Boolean(getCached('dashboard')) } = {}) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await api.get('/dashboard');
       setData(res.data.data);
+      setCached('dashboard', res.data.data);
     } catch (err) {
-      setError(err.message);
+      if (!silent) setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { getCached, setCached } from '../utils/cache';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -23,8 +24,9 @@ export default function TeamPage() {
   const { user: currentUser } = useSelector((state) => state.auth);
   const isAdmin = currentUser?.role === 'Admin';
 
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedUsers = getCached('users');
+  const [users, setUsers] = useState(cachedUsers || []);
+  const [loading, setLoading] = useState(!cachedUsers);
   const [error, setError] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -39,13 +41,15 @@ export default function TeamPage() {
   });
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
+    const cached = getCached('users');
+    if (!cached) setLoading(true);
     setError(null);
     try {
       const { data } = await api.get('/users');
       setUsers(data.data.users);
+      setCached('users', data.data.users);
     } catch (err) {
-      setError(err.message);
+      if (!cached) setError(err.message);
     } finally {
       setLoading(false);
     }

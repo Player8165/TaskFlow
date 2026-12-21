@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Search, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { getCached, setCached, invalidatePrefix } from '../utils/cache';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -28,9 +29,12 @@ export default function MyTasksPage() {
   const { user } = useSelector((state) => state.auth);
   const canAssignOthers = user?.role === 'Admin' || user?.role === 'Manager';
 
-  const [tasks, setTasks] = useState([]);
+  const defaultTasksCache = getCached('tasks:mine:dueDate:asc:1:::');
+  const [tasks, setTasks] = useState(defaultTasksCache?.tasks || []);
   const [projects, setProjects] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
+  const [pagination, setPagination] = useState(
+    defaultTasksCache?.pagination || { page: 1, totalPages: 1, total: 0 }
+  );
   const [filters, setFilters] = useState({
     search: '',
     status: '',
@@ -39,7 +43,7 @@ export default function MyTasksPage() {
     order: 'asc',
     page: 1,
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!defaultTasksCache);
   const [error, setError] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -68,7 +72,17 @@ export default function MyTasksPage() {
 
   const fetchTasks = useCallback(
     async ({ silent = false } = {}) => {
-      if (!silent) setLoading(true);
+      const key = `tasks:mine:${filters.sortBy}:${filters.order}:${filters.page}:${filters.status}:${filters.priority}:${filters.search.trim()}`;
+      const cached = getCached(key);
+      if (!silent) {
+        if (cached) {
+          setTasks(cached.tasks);
+          setPagination(cached.pagination);
+          setLoading(false);
+        } else {
+          setLoading(true);
+        }
+      }
       setError(null);
       try {
         const params = {
@@ -85,8 +99,9 @@ export default function MyTasksPage() {
         const { data } = await api.get('/tasks', { params });
         setTasks(data.data.tasks);
         setPagination(data.data.pagination);
+        setCached(key, data.data);
       } catch (err) {
-        if (!silent) setError(err.message);
+        if (!silent && !cached) setError(err.message);
       } finally {
         if (!silent) setLoading(false);
       }
@@ -151,19 +166,24 @@ export default function MyTasksPage() {
               .filter(Boolean)
           : [],
       });
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
       setModalOpen(false);
       const created = data.data.task;
       const assignedId = created?.assignedTo?._id || created?.assignedTo;
-      if (String(assignedId || '') === String(user?.id || '')) {
+      const createdById = created?.createdBy?._id || created?.createdBy;
+      const belongsInMyTasks =
+        String(assignedId || '') === String(user?.id || '') ||
+        (!assignedId && String(createdById || '') === String(user?.id || ''));
+
+      if (belongsInMyTasks) {
         setTasks((prev) => [created, ...prev]);
         setPagination((prev) => ({ ...prev, total: (prev.total || 0) + 1 }));
         toast.success('Task created');
         fetchTasks({ silent: true });
       } else {
         toast.success(
-          `Task created in ${created?.projectId?.name || 'project'}${
-            created?.assignedTo?.name ? ` (assigned to ${created.assignedTo.name})` : ' (unassigned)'
-          }`
+          `Task created in ${created?.projectId?.name || 'project'} (assigned to ${created?.assignedTo?.name})`
         );
       }
     } catch (err) {

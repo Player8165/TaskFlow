@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Plus, Search, Trash2, Edit, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { getCached, setCached, invalidatePrefix } from '../utils/cache';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
@@ -26,12 +27,15 @@ export default function ProjectsPage() {
   const { user } = useSelector((state) => state.auth);
   const canManage = user?.role === 'Admin' || user?.role === 'Manager';
 
-  const [projects, setProjects] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
+  const cacheKey = `projects:${page}:${status}:${search.trim()}`;
+  const initialCache = getCached(cacheKey);
+
+  const [projects, setProjects] = useState(initialCache?.projects || []);
+  const [pagination, setPagination] = useState(initialCache?.pagination || { page: 1, totalPages: 1 });
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -50,7 +54,15 @@ export default function ProjectsPage() {
   });
 
   const fetchProjects = useCallback(async () => {
-    setLoading(true);
+    const key = `projects:${page}:${status}:${search.trim()}`;
+    const cached = getCached(key);
+    if (cached) {
+      setProjects(cached.projects);
+      setPagination(cached.pagination);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const params = { page, limit: 9 };
@@ -60,8 +72,9 @@ export default function ProjectsPage() {
       const { data } = await api.get('/projects', { params });
       setProjects(data.data.projects);
       setPagination(data.data.pagination);
+      setCached(key, data.data);
     } catch (err) {
-      setError(err.message);
+      if (!cached) setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -131,6 +144,8 @@ export default function ProjectsPage() {
         setProjects((prev) => [data.data.project, ...prev]);
         toast.success('Project created');
       }
+      invalidatePrefix('projects:');
+      invalidatePrefix('dashboard');
       setModalOpen(false);
     } catch (err) {
       toast.error(err.message);
@@ -146,6 +161,8 @@ export default function ProjectsPage() {
         ...prev,
         total: Math.max(0, (prev.total || 1) - 1),
       }));
+      invalidatePrefix('projects:');
+      invalidatePrefix('dashboard');
       toast.success('Project deleted');
     } catch (err) {
       toast.error(err.message);

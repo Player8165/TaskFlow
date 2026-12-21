@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/axios';
+import { clearCache } from '../../utils/cache';
 
 const USER_CACHE_KEY = 'taskflow_user_cache';
 
@@ -153,6 +154,7 @@ const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         writeCachedUser(null);
+        clearCache();
       });
   },
 });

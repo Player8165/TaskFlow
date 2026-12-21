@@ -1,0 +1,111 @@
+import { useDispatch, useSelector } from 'react-redux';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import toast from 'react-hot-toast';
+import { updateProfile } from '../features/auth/authSlice';
+import Input from '../components/ui/Input';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+
+const profileSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+  avatar: z.string().url('Must be a valid URL').or(z.literal('')).optional(),
+  currentPassword: z.string().optional(),
+  newPassword: z
+    .string()
+    .min(6, 'New password must be at least 6 characters')
+    .or(z.literal(''))
+    .optional(),
+});
+
+export default function ProfilePage() {
+  const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      name: user?.name || '',
+      avatar: user?.avatar || '',
+      currentPassword: '',
+      newPassword: '',
+    },
+  });
+
+  const onSubmit = async (values) => {
+    const payload = { name: values.name, avatar: values.avatar };
+    if (values.newPassword) {
+      payload.currentPassword = values.currentPassword;
+      payload.newPassword = values.newPassword;
+    }
+
+    const result = await dispatch(updateProfile(payload));
+    if (updateProfile.fulfilled.match(result)) {
+      toast.success('Profile updated');
+      reset({ ...values, currentPassword: '', newPassword: '' });
+    } else {
+      toast.error(result.payload?.message || 'Update failed');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Profile Settings</h1>
+        <p className="text-sm text-slate-500">Manage your personal details and security.</p>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
+          <div>
+            <p className="text-sm font-medium text-slate-900">{user?.email}</p>
+            <p className="text-xs capitalize text-slate-500">
+              Sign-in method: {user?.authProvider}
+            </p>
+          </div>
+          <Badge label={user?.role} />
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <Input label="Full Name" error={errors.name?.message} {...register('name')} />
+          <Input
+            label="Avatar URL (optional)"
+            placeholder="https://..."
+            error={errors.avatar?.message}
+            {...register('avatar')}
+          />
+
+          {user?.authProvider === 'local' && (
+            <div className="space-y-4 border-t border-slate-100 pt-4">
+              <p className="text-xs font-semibold uppercase text-slate-500">Change Password</p>
+              <Input
+                label="Current Password"
+                type="password"
+                error={errors.currentPassword?.message}
+                {...register('currentPassword')}
+              />
+              <Input
+                label="New Password"
+                type="password"
+                error={errors.newPassword?.message}
+                {...register('newPassword')}
+              />
+            </div>
+          )}
+
+          <div className="pt-2">
+            <Button type="submit" loading={isSubmitting}>
+              Save Changes
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

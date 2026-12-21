@@ -3,10 +3,10 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
-import { getCached, setCached } from '../utils/cache';
+import { getCached, setCached, invalidatePrefix } from '../utils/cache';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -81,6 +81,31 @@ export default function TeamPage() {
     }
   };
 
+  const handleRemoveUser = async (targetUser) => {
+    if (
+      !window.confirm(
+        `Remove ${targetUser.name} from the workspace? They will be removed from all projects and unassigned from open tasks.`
+      )
+    ) {
+      return;
+    }
+
+    const previous = users;
+    setUsers((prev) => prev.filter((u) => u._id !== targetUser._id));
+
+    try {
+      await api.delete(`/users/${targetUser._id}`);
+      invalidatePrefix('users');
+      invalidatePrefix('projects:');
+      invalidatePrefix('tasks:');
+      invalidatePrefix('dashboard');
+      toast.success('Team member removed');
+    } catch (err) {
+      setUsers(previous);
+      toast.error(err.message);
+    }
+  };
+
   if (loading) return <LoadingState message="Loading team members..." />;
   if (error) return <ErrorState message={error} onRetry={loadUsers} />;
 
@@ -106,6 +131,7 @@ export default function TeamPage() {
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Provider</th>
               <th className="px-4 py-3">Role</th>
+              {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -134,6 +160,23 @@ export default function TeamPage() {
                     <Badge label={u.role} />
                   )}
                 </td>
+                {isAdmin && (
+                  <td className="px-4 py-3 text-right">
+                    {u._id !== currentUser.id ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveUser(u)}
+                        className="cursor-pointer rounded-lg p-1.5 text-spruce transition hover:bg-bubblegum/70 hover:text-peacock"
+                        title={`Remove ${u.name}`}
+                        aria-label={`Remove ${u.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-400">You</span>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

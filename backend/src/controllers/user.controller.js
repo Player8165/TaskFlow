@@ -1,4 +1,6 @@
 import User from '../models/User.js';
+import Project from '../models/Project.js';
+import Task from '../models/Task.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -76,4 +78,30 @@ export const updateUserRole = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json({ success: true, data: { user } });
+});
+
+export const deleteUser = asyncHandler(async (req, res) => {
+  if (req.params.id === req.user._id.toString()) {
+    throw new AppError('You cannot remove your own account.', 400);
+  }
+
+  const user = await User.findById(req.params.id);
+  if (!user) {
+    throw new AppError('User not found.', 404);
+  }
+
+  await Promise.all([
+    Project.updateMany({ members: user._id }, { $pull: { members: user._id } }),
+    Task.updateMany(
+      { assignedTo: user._id, status: { $ne: 'Completed' } },
+      { $set: { assignedTo: null } }
+    ),
+    user.deleteOne(),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    message: 'Team member removed successfully.',
+    data: { deletedUserId: req.params.id },
+  });
 });

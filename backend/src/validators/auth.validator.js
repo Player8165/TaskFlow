@@ -54,3 +54,9 @@ export const createTeamMemberSchema = z.object({
     role: z.enum(['Admin', 'Manager', 'Member']).optional().default('Member'),
   }),
 });
+
+export const userIdParamSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid user ID format'),
+  }),
+});

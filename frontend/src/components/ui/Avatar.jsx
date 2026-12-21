@@ -25,6 +25,15 @@ export default function Avatar({ src, name, size = 'sm', previewable = true, cla
     setImgError(false);
   }, [src]);
 
+  useEffect(() => {
+    if (!previewOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setPreviewOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewOpen]);
+
   if (src && !imgError) {
     const imgElement = (
       <img

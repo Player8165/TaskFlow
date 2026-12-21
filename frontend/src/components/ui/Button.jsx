@@ -8,10 +8,15 @@ export default function Button({
   ...props
 }) {
   const variants = {
-    primary: 'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500',
-    secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus:ring-slate-400',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-    ghost: 'text-slate-600 hover:bg-slate-100',
+    primary:
+      'bg-gradient-to-r from-spruce to-peacock text-lace shadow-sm hover:from-peacock hover:to-spruce focus:ring-sapphire',
+    accent:
+      'bg-ballet text-peacock shadow-sm hover:bg-[#fc7f64] focus:ring-bubblegum',
+    secondary:
+      'bg-white text-peacock border border-arctic hover:bg-lace/60 hover:border-sage focus:ring-sapphire',
+    danger:
+      'bg-ballet text-peacock hover:bg-[#f9785c] focus:ring-bubblegum',
+    ghost: 'text-spruce hover:bg-arctic/40 hover:text-peacock',
   };
 
   const sizes = {
@@ -23,7 +28,7 @@ export default function Button({
   return (
     <button
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-1 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
       {loading && (

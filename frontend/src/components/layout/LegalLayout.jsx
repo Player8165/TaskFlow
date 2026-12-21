@@ -9,15 +9,15 @@ const navLinks = [
 
 export default function LegalLayout({ title, subtitle, lastUpdated, children }) {
   return (
-    <div className="min-h-screen bg-slate-50 text-left text-slate-700">
+    <div className="taskflow-canvas min-h-screen text-left text-slate-700">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-sapphire/25 bg-peacock/95 text-lace backdrop-blur">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/login"
-            className="flex items-center gap-2 text-base font-bold tracking-tight text-indigo-600 no-underline hover:text-indigo-700"
+            className="flex items-center gap-2 text-base font-extrabold tracking-tight text-lace no-underline hover:text-bubblegum"
           >
-            <ShieldCheck className="h-5 w-5" />
+            <ShieldCheck className="h-5 w-5 text-ballet" />
             <span>TaskFlow</span>
           </Link>
 
@@ -27,10 +27,10 @@ export default function LegalLayout({ title, subtitle, lastUpdated, children }) 
                 key={to}
                 to={to}
                 className={({ isActive }) =>
-                  `rounded-lg px-2.5 py-1.5 text-xs font-medium no-underline transition sm:px-3 sm:text-sm ${
+                  `rounded-lg px-2.5 py-1.5 text-xs font-semibold no-underline transition sm:px-3 sm:text-sm ${
                     isActive
-                      ? 'bg-indigo-50 text-indigo-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-lace text-peacock'
+                      : 'text-arctic hover:bg-white/10 hover:text-lace'
                   }`
                 }
               >
@@ -41,7 +41,7 @@ export default function LegalLayout({ title, subtitle, lastUpdated, children }) 
 
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 no-underline transition hover:bg-slate-50 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sapphire/50 bg-white/10 px-3 py-1.5 text-xs font-semibold text-lace no-underline transition hover:bg-ballet hover:border-ballet hover:text-peacock sm:text-sm"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Sign In
@@ -51,42 +51,40 @@ export default function LegalLayout({ title, subtitle, lastUpdated, children }) 
 
       {/* Main Content */}
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-          <div className="border-b border-slate-200 pb-6">
-            <p className="m-0! text-xs font-semibold uppercase tracking-wider text-indigo-600!">
+        <article className="overflow-hidden rounded-2xl border border-arctic bg-white shadow-md">
+          <div className="bg-gradient-to-r from-peacock via-spruce to-sapphire px-6 py-7 text-lace sm:px-10 sm:py-9">
+            <p className="text-xs font-bold uppercase tracking-widest text-lace/85">
               Legal Documentation
             </p>
-            <h1 className="mt-2! mb-0! text-3xl! font-bold! leading-tight! tracking-tight! text-slate-900! sm:text-4xl!">
+            <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-white! sm:text-4xl">
               {title}
             </h1>
             {subtitle && (
-              <p className="mt-2! text-sm! leading-relaxed text-slate-600! sm:text-base!">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-arctic sm:text-base">
                 {subtitle}
               </p>
             )}
-            <p className="mt-3! text-xs! font-medium text-slate-500!">
+            <p className="mt-3 text-xs font-medium text-lace/90">
               Effective Date: {lastUpdated} &middot; Last Updated: {lastUpdated}
             </p>
           </div>
 
-          <div className="mt-8 space-y-8 text-sm leading-relaxed text-slate-700 sm:text-[15px]">
+          <div className="space-y-8 p-6 text-sm leading-relaxed text-slate-700 sm:p-10 sm:text-[15px]">
             {children}
           </div>
         </article>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6">
-          <p className="m-0! text-slate-500!">
-            &copy; {new Date().getFullYear()} TaskFlow. All rights reserved.
-          </p>
+      <footer className="border-t border-arctic bg-white/80">
+        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-spruce sm:flex-row sm:px-6">
+          <p className="font-medium">&copy; {new Date().getFullYear()} TaskFlow. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             {navLinks.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
-                className="text-slate-500 no-underline hover:text-indigo-600"
+                className="font-medium text-spruce no-underline hover:text-peacock hover:underline"
               >
                 {label}
               </Link>
@@ -101,7 +99,7 @@ export default function LegalLayout({ title, subtitle, lastUpdated, children }) 
 export function LegalSection({ id, number, title, children }) {
   return (
     <section id={id} className="scroll-mt-20 space-y-3">
-      <h2 className="m-0! border-b border-slate-100 pb-2 text-lg! font-semibold! leading-snug! text-slate-900! sm:text-xl!">
+      <h2 className="border-b border-arctic/70 pb-2 text-lg font-bold leading-snug text-peacock sm:text-xl">
         {number ? `${number}. ` : ''}
         {title}
       </h2>

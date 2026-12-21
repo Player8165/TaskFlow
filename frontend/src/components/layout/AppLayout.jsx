@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { logoutUser } from '../../features/auth/authSlice';
 import Badge from '../ui/Badge';
@@ -36,59 +37,68 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="taskflow-canvas flex min-h-screen w-full">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-peacock/55 backdrop-blur-xs lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-gradient-to-b from-peacock via-peacock to-spruce text-lace shadow-xl transition-transform lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-          <span className="text-lg font-bold tracking-tight text-indigo-600">TaskFlow</span>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden">
-            <X className="h-5 w-5 text-slate-500" />
+        <div className="flex h-16 items-center justify-between border-b border-sapphire/25 px-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-ballet to-sage text-peacock shadow-sm">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <span className="text-lg font-extrabold tracking-tight text-lace">TaskFlow</span>
+          </div>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="cursor-pointer rounded-lg p-1 text-arctic hover:bg-white/10 lg:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1.5 p-3">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-lace to-arctic text-peacock shadow-sm'
+                    : 'text-arctic/90 hover:bg-white/10 hover:text-lace'
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4 shrink-0" />
               {label}
             </NavLink>
           ))}
         </nav>
 
-        <div className="border-t border-slate-200 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="truncate">
-              <p className="truncate text-sm font-medium text-slate-900">{user?.name}</p>
-              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+        <div className="border-t border-sapphire/25 bg-peacock/40 p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-lace">{user?.name}</p>
+              <p className="truncate text-xs text-arctic/80">{user?.email}</p>
             </div>
-            <Badge label={user?.role} />
+            <Badge label={user?.role} className="shrink-0 bg-ballet text-peacock ring-0" />
           </div>
           <button
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-sapphire/40 bg-white/10 px-3 py-2 text-sm font-semibold text-lace transition hover:bg-ballet hover:border-ballet hover:text-peacock"
           >
             <LogOut className="h-4 w-4" />
             Logout
@@ -97,13 +107,17 @@ export default function AppLayout() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-          <button onClick={() => setSidebarOpen(true)} aria-label="Open menu">
-            <Menu className="h-6 w-6 text-slate-700" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-16 items-center justify-between border-b border-arctic bg-white/90 px-4 backdrop-blur lg:hidden">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="cursor-pointer rounded-lg p-1.5 text-peacock hover:bg-arctic/40"
+            aria-label="Open menu"
+          >
+            <Menu className="h-6 w-6" />
           </button>
-          <span className="text-base font-bold text-indigo-600">TaskFlow</span>
-          <div className="w-6" />
+          <span className="text-base font-extrabold text-peacock">TaskFlow</span>
+          <div className="w-8" />
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">

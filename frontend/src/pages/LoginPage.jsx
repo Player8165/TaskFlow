@@ -51,11 +51,11 @@ export default function LoginPage() {
       <div className="fixed top-4 right-4 z-30">
         <ThemeSwitcher placement="down" compact />
       </div>
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-arctic/80 bg-white shadow-2xl md:grid-cols-12">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-arctic/80 bg-white shadow-2xl md:grid-cols-12">
         <AuthShowcasePanel />
 
         {/* Sign-in Form Panel */}
-        <div className="bg-white p-6 sm:p-9 md:col-span-7">
+        <div className="flex flex-col justify-center bg-white p-6 sm:p-10 md:col-span-6">
           <div className="mb-6 text-center md:text-left">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-lace px-3 py-1 text-xs font-bold text-peacock ring-1 ring-sage/50 md:hidden">
               <Logo className="h-4 w-4 text-peacock" />

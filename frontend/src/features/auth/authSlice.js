@@ -1,6 +1,29 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/axios';
 
+const USER_CACHE_KEY = 'taskflow_user_cache';
+
+const readCachedUser = () => {
+  try {
+    const raw = sessionStorage.getItem(USER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedUser = (user) => {
+  try {
+    if (user) {
+      sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+    } else {
+      sessionStorage.removeItem(USER_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+};
+
 export const fetchCurrentUser = createAsyncThunk('auth/me', async (_, { rejectWithValue }) => {
   try {
     const { data } = await api.get('/auth/me');
@@ -66,11 +89,13 @@ export const logoutUser = createAsyncThunk('auth/logout', async () => {
   await api.post('/auth/logout');
 });
 
+const cachedUser = readCachedUser();
+
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
-    user: null,
-    initialized: false, // Prevents redirect flash before /auth/me resolves
+    user: cachedUser,
+    initialized: Boolean(cachedUser), // Instant UI render on reload; still verified in background via /auth/me
     loading: false,
     error: null,
   },
@@ -88,6 +113,7 @@ const authSlice = createSlice({
       state.loading = false;
       state.user = action.payload;
       state.initialized = true;
+      writeCachedUser(action.payload);
     };
     const handleAuthError = (state, action) => {
       state.loading = false;
@@ -96,12 +122,17 @@ const authSlice = createSlice({
 
     builder
       .addCase(fetchCurrentUser.pending, (state) => {
-        state.loading = true;
+        if (!state.initialized) state.loading = true;
       })
       .addCase(fetchCurrentUser.fulfilled, handleAuthSuccess)
-      .addCase(fetchCurrentUser.rejected, (state) => {
+      .addCase(fetchCurrentUser.rejected, (state, action) => {
         state.loading = false;
         state.initialized = true;
+        // Clear stale cached user only if backend explicitly rejected session (401)
+        if (action.payload?.status === 401) {
+          state.user = null;
+          writeCachedUser(null);
+        }
       })
       .addCase(registerUser.pending, handleAuthPending)
       .addCase(registerUser.fulfilled, handleAuthSuccess)
@@ -117,9 +148,11 @@ const authSlice = createSlice({
       .addCase(facebookLogin.rejected, handleAuthError)
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.user = action.payload;
+        writeCachedUser(action.payload);
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
+        writeCachedUser(null);
       });
   },
 });

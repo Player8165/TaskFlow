@@ -68,9 +68,13 @@ export default function ProjectsPage() {
   }, [page, search, status]);
 
   useEffect(() => {
+    if (!search.trim()) {
+      fetchProjects();
+      return;
+    }
     const timer = setTimeout(fetchProjects, 250);
     return () => clearTimeout(timer);
-  }, [fetchProjects]);
+  }, [fetchProjects, search]);
 
   useEffect(() => {
     if (!canManage) return;
@@ -117,14 +121,17 @@ export default function ProjectsPage() {
 
     try {
       if (editingProject) {
-        await api.put(`/projects/${editingProject._id}`, payload);
+        const { data } = await api.put(`/projects/${editingProject._id}`, payload);
+        setProjects((prev) =>
+          prev.map((p) => (p._id === editingProject._id ? data.data.project : p))
+        );
         toast.success('Project updated');
       } else {
-        await api.post('/projects', payload);
+        const { data } = await api.post('/projects', payload);
+        setProjects((prev) => [data.data.project, ...prev]);
         toast.success('Project created');
       }
       setModalOpen(false);
-      fetchProjects();
     } catch (err) {
       toast.error(err.message);
     }

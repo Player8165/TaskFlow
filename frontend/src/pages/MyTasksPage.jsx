@@ -92,20 +92,34 @@ export default function MyTasksPage() {
   }, [filters]);
 
   useEffect(() => {
+    if (!filters.search.trim()) {
+      fetchTasks();
+      return;
+    }
     const timer = setTimeout(fetchTasks, 250);
     return () => clearTimeout(timer);
-  }, [fetchTasks]);
+  }, [fetchTasks, filters.search]);
 
-  useEffect(() => {
-    api
-      .get('/projects', { params: { limit: 50 } })
-      .then((res) => setProjects(res.data.data.projects || []))
-      .catch(() => {});
-  }, []);
+  const loadProjectsForModal = async () => {
+    if (projects.length > 0) return projects;
+    try {
+      const res = await api.get('/projects', { params: { limit: 50 } });
+      const list = res.data.data.projects || [];
+      setProjects(list);
+      return list;
+    } catch {
+      return [];
+    }
+  };
 
-  const openCreateModal = () => {
+  const openCreateModal = async () => {
+    const list = await loadProjectsForModal();
+    if (list.length === 0) {
+      toast.error('Join or create a project first to add tasks.');
+      return;
+    }
     reset({
-      projectId: projects[0]?._id || '',
+      projectId: list[0]?._id || '',
       title: '',
       description: '',
       assignedTo: user?.id || '',
@@ -119,7 +133,7 @@ export default function MyTasksPage() {
 
   const onCreateTask = async (values) => {
     try {
-      await api.post('/tasks', {
+      const { data } = await api.post('/tasks', {
         projectId: values.projectId,
         title: values.title,
         description: values.description || '',
@@ -136,7 +150,11 @@ export default function MyTasksPage() {
       });
       toast.success('Task created');
       setModalOpen(false);
-      fetchTasks();
+      const created = data.data.task;
+      if (created?.assignedTo?._id === user?.id) {
+        setTasks((prev) => [created, ...prev]);
+        setPagination((prev) => ({ ...prev, total: (prev.total || 0) + 1 }));
+      }
     } catch (err) {
       toast.error(err.message);
     }
@@ -152,7 +170,7 @@ export default function MyTasksPage() {
           <h1 className="text-2xl font-bold text-slate-900">My Tasks</h1>
           <p className="text-sm text-slate-500">All tasks currently assigned to you.</p>
         </div>
-        <Button onClick={openCreateModal} disabled={projects.length === 0}>
+        <Button onClick={openCreateModal}>
           <Plus className="h-4 w-4" /> Add Task
         </Button>
       </div>
@@ -214,16 +232,8 @@ export default function MyTasksPage() {
       ) : tasks.length === 0 ? (
         <EmptyState
           title="No matching tasks"
-          description={
-            projects.length === 0
-              ? 'Join or create a project first to add tasks.'
-              : 'You have no assigned tasks matching the current filters.'
-          }
-          action={
-            projects.length > 0 ? (
-              <Button onClick={openCreateModal}>Add Task</Button>
-            ) : null
-          }
+          description="You have no assigned tasks matching the current filters."
+          action={<Button onClick={openCreateModal}>Add Task</Button>}
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">

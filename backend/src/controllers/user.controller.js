@@ -23,7 +23,7 @@ export const listUsers = asyncHandler(async (req, res) => {
 });
 
 export const createUser = asyncHandler(async (req, res) => {
-  const { name, email, password, role } = req.body;
+  const { name, email, role } = req.body;
 
   const existing = await User.findOne({ email });
   if (existing) {
@@ -33,7 +33,6 @@ export const createUser = asyncHandler(async (req, res) => {
   const created = await User.create({
     name,
     email,
-    password,
     role,
     authProvider: 'local',
   });

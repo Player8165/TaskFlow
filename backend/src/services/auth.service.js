@@ -51,9 +51,11 @@ export const loginUser = async ({ email, password }) => {
     throw new AppError('Invalid email or password.', 401);
   }
 
-  if (user.authProvider !== 'local' && !user.password) {
+  if (!user.password) {
     throw new AppError(
-      `This account uses ${user.authProvider} login. Please continue with ${user.authProvider}.`,
+      user.authProvider !== 'local'
+        ? `This account uses ${user.authProvider} login. Please continue with ${user.authProvider}.`
+        : 'No password is set for this account. Please sign in with Google or Facebook.',
       400
     );
   }

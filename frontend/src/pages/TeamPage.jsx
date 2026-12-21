@@ -16,7 +16,6 @@ import { LoadingState, ErrorState } from '../components/ui/StateViews';
 const addMemberSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   email: z.string().trim().email('Enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
   role: z.enum(['Member', 'Manager', 'Admin']),
 });
 
@@ -36,7 +35,7 @@ export default function TeamPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(addMemberSchema),
-    defaultValues: { name: '', email: '', password: '', role: 'Member' },
+    defaultValues: { name: '', email: '', role: 'Member' },
   });
 
   const loadUsers = useCallback(async () => {
@@ -72,7 +71,7 @@ export default function TeamPage() {
       setUsers((prev) => [data.data.user, ...prev]);
       toast.success('Team member added');
       setModalOpen(false);
-      reset({ name: '', email: '', password: '', role: 'Member' });
+      reset({ name: '', email: '', role: 'Member' });
     } catch (err) {
       toast.error(err.message);
     }
@@ -151,13 +150,6 @@ export default function TeamPage() {
             placeholder="teammate@company.com"
             error={errors.email?.message}
             {...register('email')}
-          />
-          <Input
-            label="Temporary Password"
-            type="password"
-            placeholder="Minimum 6 characters"
-            error={errors.password?.message}
-            {...register('password')}
           />
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-peacock">Role</label>

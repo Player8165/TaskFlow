@@ -15,7 +15,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   }
 
   const decoded = verifyToken(token);
-  const user = await User.findById(decoded.id);
+  const user = await User.findById(decoded.id).lean();
 
   if (!user) {
     throw new AppError('User belonging to this token no longer exists.', 401);

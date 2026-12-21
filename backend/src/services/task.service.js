@@ -103,7 +103,9 @@ export const listTasks = async (query, user) => {
   if (user.role !== 'Admin') {
     const accessibleProjects = await Project.find({
       $or: [{ owner: user._id }, { members: user._id }],
-    }).select('_id');
+    })
+      .select('_id')
+      .lean();
     const accessibleIds = accessibleProjects.map((p) => p._id);
 
     if (projectId) {

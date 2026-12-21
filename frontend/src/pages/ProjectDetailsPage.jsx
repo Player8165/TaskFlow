@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, UserPlus, UserMinus, ArrowLeft } from 'lucide-react';
+import { Plus, UserPlus, UserMinus, ArrowLeft, LayoutGrid, List as ListIcon, Search, GripVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import Button from '../components/ui/Button';
@@ -12,6 +12,16 @@ import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/StateViews';
+
+const TASK_STATUSES = ['Todo', 'In Progress', 'Review', 'Completed', 'Cancelled'];
+
+const COLUMN_ACCENTS = {
+  Todo: 'border-t-arctic',
+  'In Progress': 'border-t-sapphire',
+  Review: 'border-t-pistachio',
+  Completed: 'border-t-spruce',
+  Cancelled: 'border-t-ballet',
+};
 
 const taskSchema = z.object({
   title: z.string().trim().min(2, 'Task title is required'),
@@ -34,6 +44,10 @@ export default function ProjectDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('list');
+  const [taskSearch, setTaskSearch] = useState('');
+  const [taskPriorityFilter, setTaskPriorityFilter] = useState('');
+  const [draggedTaskId, setDraggedTaskId] = useState(null);
 
   const canManage =
     user?.role === 'Admin' ||
@@ -128,12 +142,51 @@ export default function ProjectDetailsPage() {
     }
   };
 
+  const handleTaskDrop = async (targetStatus) => {
+    if (!draggedTaskId) return;
+    const targetTask = tasks.find((t) => t._id === draggedTaskId);
+    setDraggedTaskId(null);
+
+    if (!targetTask || targetTask.status === targetStatus) return;
+
+    const previousTasks = tasks;
+    // Optimistic UI update
+    setTasks((prev) =>
+      prev.map((t) => (t._id === targetTask._id ? { ...t, status: targetStatus } : t))
+    );
+
+    try {
+      const { data } = await api.patch(`/tasks/${targetTask._id}/status`, {
+        status: targetStatus,
+      });
+      setTasks((prev) =>
+        prev.map((t) => (t._id === targetTask._id ? data.data.task : t))
+      );
+      toast.success(`Moved to ${targetStatus}`);
+    } catch (err) {
+      // Rollback optimistic update on API failure
+      setTasks(previousTasks);
+      toast.error(err.message || 'Could not update task status');
+    }
+  };
+
   if (loading) return <LoadingState message="Loading project..." />;
   if (error) return <ErrorState message={error} onRetry={loadData} />;
 
   const availableUsers = allUsers.filter(
     (u) => !project.members.some((m) => m._id === u._id)
   );
+
+  const filteredTasks = tasks.filter((t) => {
+    const q = taskSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      t.title.toLowerCase().includes(q) ||
+      (t.description || '').toLowerCase().includes(q) ||
+      (t.labels || []).some((l) => l.toLowerCase().includes(q));
+    const matchesPriority = !taskPriorityFilter || t.priority === taskPriorityFilter;
+    return matchesSearch && matchesPriority;
+  });
 
   return (
     <div className="space-y-6">
@@ -164,26 +217,87 @@ export default function ProjectDetailsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Tasks List */}
-        <div className="space-y-4 lg:col-span-2">
-          <h2 className="text-lg font-semibold text-slate-900">Tasks ({tasks.length})</h2>
-          {tasks.length === 0 ? (
+        {/* Tasks List / Kanban Board */}
+        <div className={viewMode === 'board' ? 'space-y-4 lg:col-span-3' : 'space-y-4 lg:col-span-2'}>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <h2 className="text-lg font-bold text-peacock">
+              Tasks ({filteredTasks.length}
+              {filteredTasks.length !== tasks.length ? ` of ${tasks.length}` : ''})
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  value={taskSearch}
+                  onChange={(e) => setTaskSearch(e.target.value)}
+                  placeholder="Filter tasks..."
+                  className="w-40 rounded-lg border border-arctic bg-white py-1.5 pr-2.5 pl-8 text-xs text-peacock focus:border-sapphire focus:outline-none sm:w-48"
+                />
+              </div>
+              <select
+                value={taskPriorityFilter}
+                onChange={(e) => setTaskPriorityFilter(e.target.value)}
+                className="rounded-lg border border-arctic bg-white px-2.5 py-1.5 text-xs text-peacock focus:border-sapphire focus:outline-none"
+              >
+                <option value="">All Priorities</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+              </select>
+              <div className="inline-flex rounded-lg border border-arctic bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    viewMode === 'list'
+                      ? 'bg-peacock text-lace'
+                      : 'text-spruce hover:bg-arctic/40'
+                  }`}
+                >
+                  <ListIcon className="h-3.5 w-3.5" /> List
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('board')}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    viewMode === 'board'
+                      ? 'bg-peacock text-lace'
+                      : 'text-spruce hover:bg-arctic/40'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" /> Kanban
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {filteredTasks.length === 0 ? (
             <EmptyState
               title="No tasks yet"
-              description="Create the first task for this project."
-              action={<Button onClick={() => setTaskModalOpen(true)}>Create Task</Button>}
+              description={
+                tasks.length === 0
+                  ? 'Create the first task for this project.'
+                  : 'No tasks match your current filter.'
+              }
+              action={
+                tasks.length === 0 ? (
+                  <Button onClick={() => setTaskModalOpen(true)}>Create Task</Button>
+                ) : null
+              }
             />
-          ) : (
-            <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-              {tasks.map((task) => (
+          ) : viewMode === 'list' ? (
+            <div className="divide-y divide-arctic/70 rounded-xl border border-arctic bg-white shadow-xs">
+              {filteredTasks.map((task) => (
                 <Link
                   key={task._id}
                   to={`/tasks/${task._id}`}
-                  className="flex flex-col justify-between gap-2 p-4 transition hover:bg-slate-50 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 p-4 transition hover:bg-lace/35 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{task.title}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="text-sm font-semibold text-peacock">{task.title}</p>
+                    <p className="mt-0.5 text-xs text-spruce">
                       Assignee: {task.assignedTo?.name || 'Unassigned'}
                       {task.dueDate && ` • Due ${new Date(task.dueDate).toLocaleDateString()}`}
                     </p>
@@ -194,6 +308,59 @@ export default function ProjectDetailsPage() {
                   </div>
                 </Link>
               ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
+              {TASK_STATUSES.map((columnStatus) => {
+                const colTasks = filteredTasks.filter((t) => t.status === columnStatus);
+                return (
+                  <div
+                    key={columnStatus}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => handleTaskDrop(columnStatus)}
+                    className={`flex min-h-[260px] flex-col rounded-xl border border-arctic border-t-4 ${COLUMN_ACCENTS[columnStatus]} bg-white/85 p-3 shadow-xs`}
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wide text-peacock">
+                        {columnStatus}
+                      </span>
+                      <span className="rounded-full bg-arctic/60 px-2 py-0.5 text-xs font-bold text-peacock">
+                        {colTasks.length}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 space-y-2.5">
+                      {colTasks.map((task) => (
+                        <div
+                          key={task._id}
+                          draggable
+                          onDragStart={() => setDraggedTaskId(task._id)}
+                          onDragEnd={() => setDraggedTaskId(null)}
+                          className={`cursor-grab rounded-xl border border-arctic/80 bg-white p-3 shadow-xs transition hover:border-sapphire hover:shadow-sm active:cursor-grabbing ${
+                            draggedTaskId === task._id ? 'opacity-50' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-1.5">
+                            <Link
+                              to={`/tasks/${task._id}`}
+                              className="text-xs font-bold text-peacock hover:text-spruce hover:underline"
+                            >
+                              {task.title}
+                            </Link>
+                            <GripVertical className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          </div>
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                            <Badge label={task.priority} />
+                            <span className="text-[11px] font-medium text-spruce">
+                              {task.assignedTo?.name || 'Unassigned'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -297,7 +464,10 @@ export default function ProjectDetailsPage() {
                 {...register('assignedTo')}
               >
                 <option value="">Unassigned</option>
-                {project.members.map((m) => (
+                {(canManage
+                  ? project.members
+                  : project.members.filter((m) => m._id === user?.id)
+                ).map((m) => (
                   <option key={m._id} value={m._id}>
                     {m.name}
                   </option>

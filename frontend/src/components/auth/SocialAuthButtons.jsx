@@ -11,6 +11,7 @@ export default function SocialAuthButtons() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [fbReady, setFbReady] = useState(false);
+  const [fbLoading, setFbLoading] = useState(false);
   const [fbError, setFbError] = useState('');
 
   // Load Facebook JS SDK once
@@ -28,7 +29,7 @@ export default function SocialAuthButtons() {
           appId,
           cookie: true,
           xfbml: false,
-          version: 'v19.0',
+          version: 'v21.0',
         });
         fbInitialized = true;
       }
@@ -70,6 +71,8 @@ export default function SocialAuthButtons() {
   };
 
   const handleFacebookClick = () => {
+    if (fbLoading) return;
+
     if (fbError) {
       toast.error(fbError);
       return;
@@ -80,25 +83,30 @@ export default function SocialAuthButtons() {
       return;
     }
 
+    setFbLoading(true);
     try {
       window.FB.login(
         (response) => {
           if (response?.authResponse?.accessToken) {
-            dispatch(facebookLogin(response.authResponse.accessToken)).then((result) => {
-              if (facebookLogin.fulfilled.match(result)) {
-                toast.success('Signed in with Facebook');
-                navigate('/dashboard');
-              } else {
-                toast.error(result.payload?.message || 'Facebook login failed');
-              }
-            });
+            dispatch(facebookLogin(response.authResponse.accessToken))
+              .then((result) => {
+                if (facebookLogin.fulfilled.match(result)) {
+                  toast.success('Signed in with Facebook');
+                  navigate('/dashboard');
+                } else {
+                  toast.error(result.payload?.message || 'Facebook login failed');
+                }
+              })
+              .finally(() => setFbLoading(false));
           } else {
+            setFbLoading(false);
             toast.error('Facebook login was cancelled.');
           }
         },
         { scope: 'public_profile,email' }
       );
     } catch (err) {
+      setFbLoading(false);
       console.error('Facebook login error:', err);
       toast.error(
         err?.message ||
@@ -130,12 +138,13 @@ export default function SocialAuthButtons() {
       <button
         type="button"
         onClick={handleFacebookClick}
-        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1877F2] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#166FE5] active:scale-[0.99]"
+        disabled={fbLoading}
+        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1877F2] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#166FE5] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
       >
         <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
         </svg>
-        Continue with Facebook
+        {fbLoading ? 'Connecting to Facebook...' : 'Continue with Facebook'}
       </button>
     </div>
   );

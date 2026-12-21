@@ -141,8 +141,12 @@ export default function ProjectsPage() {
     if (!window.confirm('Delete this project and all of its tasks? This cannot be undone.')) return;
     try {
       await api.delete(`/projects/${projectId}`);
+      setProjects((prev) => prev.filter((p) => p._id !== projectId));
+      setPagination((prev) => ({
+        ...prev,
+        total: Math.max(0, (prev.total || 1) - 1),
+      }));
       toast.success('Project deleted');
-      fetchProjects();
     } catch (err) {
       toast.error(err.message);
     }

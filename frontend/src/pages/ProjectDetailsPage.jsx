@@ -114,6 +114,14 @@ export default function ProjectDetailsPage() {
     try {
       const { data } = await api.delete(`/projects/${id}/members/${memberId}`);
       setProject(data.data.project);
+      // Reflect backend unassignment of open tasks immediately
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.assignedTo?._id === memberId && t.status !== 'Completed'
+            ? { ...t, assignedTo: null }
+            : t
+        )
+      );
       toast.success('Member removed');
     } catch (err) {
       toast.error(err.message);
@@ -122,7 +130,7 @@ export default function ProjectDetailsPage() {
 
   const onCreateTask = async (values) => {
     try {
-      await api.post('/tasks', {
+      const { data } = await api.post('/tasks', {
         title: values.title,
         description: values.description || '',
         projectId: id,
@@ -134,10 +142,10 @@ export default function ProjectDetailsPage() {
           ? values.labels.split(',').map((l) => l.trim()).filter(Boolean)
           : [],
       });
+      setTasks((prev) => [data.data.task, ...prev]);
       toast.success('Task created');
       setTaskModalOpen(false);
       reset();
-      loadData();
     } catch (err) {
       toast.error(err.message);
     }

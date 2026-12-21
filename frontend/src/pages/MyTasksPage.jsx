@@ -66,30 +66,33 @@ export default function MyTasksPage() {
   const selectedProjectId = watch('projectId');
   const selectedProject = projects.find((p) => p._id === selectedProjectId);
 
-  const fetchTasks = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = {
-        mine: 'true',
-        sortBy: filters.sortBy,
-        order: filters.order,
-        page: filters.page,
-        limit: 10,
-      };
-      if (filters.search.trim()) params.search = filters.search.trim();
-      if (filters.status) params.status = filters.status;
-      if (filters.priority) params.priority = filters.priority;
+  const fetchTasks = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      setError(null);
+      try {
+        const params = {
+          mine: 'true',
+          sortBy: filters.sortBy,
+          order: filters.order,
+          page: filters.page,
+          limit: 10,
+        };
+        if (filters.search.trim()) params.search = filters.search.trim();
+        if (filters.status) params.status = filters.status;
+        if (filters.priority) params.priority = filters.priority;
 
-      const { data } = await api.get('/tasks', { params });
-      setTasks(data.data.tasks);
-      setPagination(data.data.pagination);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
+        const { data } = await api.get('/tasks', { params });
+        setTasks(data.data.tasks);
+        setPagination(data.data.pagination);
+      } catch (err) {
+        if (!silent) setError(err.message);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [filters]
+  );
 
   useEffect(() => {
     if (!filters.search.trim()) {
@@ -148,14 +151,40 @@ export default function MyTasksPage() {
               .filter(Boolean)
           : [],
       });
-      toast.success('Task created');
       setModalOpen(false);
       const created = data.data.task;
-      if (created?.assignedTo?._id === user?.id) {
+      const assignedId = created?.assignedTo?._id || created?.assignedTo;
+      if (String(assignedId || '') === String(user?.id || '')) {
         setTasks((prev) => [created, ...prev]);
         setPagination((prev) => ({ ...prev, total: (prev.total || 0) + 1 }));
+        toast.success('Task created');
+        fetchTasks({ silent: true });
+      } else {
+        toast.success(
+          `Task created in ${created?.projectId?.name || 'project'}${
+            created?.assignedTo?.name ? ` (assigned to ${created.assignedTo.name})` : ' (unassigned)'
+          }`
+        );
       }
     } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleInlineStatusChange = async (task, newStatus) => {
+    if (task.status === newStatus) return;
+    const previous = tasks;
+    setTasks((prev) =>
+      prev.map((t) => (t._id === task._id ? { ...t, status: newStatus } : t))
+    );
+    try {
+      const { data } = await api.patch(`/tasks/${task._id}/status`, { status: newStatus });
+      setTasks((prev) =>
+        prev.map((t) => (t._id === task._id ? data.data.task : t))
+      );
+      toast.success(`Status updated to ${newStatus}`);
+    } catch (err) {
+      setTasks(previous);
       toast.error(err.message);
     }
   };
@@ -260,7 +289,18 @@ export default function MyTasksPage() {
                     <Badge label={task.priority} />
                   </td>
                   <td className="px-4 py-3">
-                    <Badge label={task.status} />
+                    <select
+                      value={task.status}
+                      onChange={(e) => handleInlineStatusChange(task, e.target.value)}
+                      aria-label={`Change status for ${task.title}`}
+                      className="rounded-lg border border-arctic bg-white px-2 py-1 text-xs font-semibold text-peacock focus:border-sapphire focus:outline-none"
+                    >
+                      <option value="Todo">Todo</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Review">Review</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
                   </td>
                   <td className="px-4 py-3 text-slate-500">
                     {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : '—'}

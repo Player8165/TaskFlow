@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # TaskFlow — MERN Stack Todo & Team Project Management System
 
 TaskFlow is a production-style **MERN Stack Todo & Team Project Management System** built with **React.js, Node.js, Express.js, and MongoDB/Mongoose**. Designed to go beyond a basic CRUD demo, it features Email/Password, Google, and Facebook authentication, backend-enforced Role-Based Access Control (RBAC), project and task lifecycle management, server-side search/filter/sort/pagination, task comments, immutable activity history, and real-time dashboard aggregations.
@@ -382,6 +381,3 @@ All responses follow a consistent JSON envelope:
 * Drag-and-drop **Kanban board** with persistent column ordering.
 * Optimistic UI updates with automatic rollback on API failure.
 * Automated unit & integration tests (Jest + Supertest) and **Docker Compose** setup.
-=======
-# TaskFlow
->>>>>>> 0155190e01c1fe96178ce443024f18375a06608b

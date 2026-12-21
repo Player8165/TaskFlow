@@ -10,23 +10,25 @@ export const verifyToken = (token) => {
   return jwt.verify(token, process.env.JWT_SECRET);
 };
 
-export const sendAuthCookie = (res, token) => {
-  const isProd = process.env.NODE_ENV === 'production';
+const getCookieOptions = () => {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  // Default to 'lax' (best for same-domain Vercel deployments); set COOKIE_SAMESITE=none only for cross-domain APIs
+  const sameSite = process.env.COOKIE_SAMESITE || 'lax';
 
-  res.cookie('token', token, {
+  return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd || sameSite === 'none',
+    sameSite,
+  };
+};
+
+export const sendAuthCookie = (res, token) => {
+  res.cookie('token', token, {
+    ...getCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 };
 
 export const clearAuthCookie = (res) => {
-  const isProd = process.env.NODE_ENV === 'production';
-
-  res.clearCookie('token', {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
-  });
+  res.clearCookie('token', getCookieOptions());
 };

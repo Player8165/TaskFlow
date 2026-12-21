@@ -13,4 +13,16 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'state-vendor': ['@reduxjs/toolkit', 'react-redux', 'axios'],
+          'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          'ui-vendor': ['lucide-react', 'react-hot-toast', '@react-oauth/google'],
+        },
+      },
+    },
+  },
 });

@@ -11,6 +11,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
+import Avatar from '../components/ui/Avatar';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/StateViews';
 
 const projectSchema = z.object({
@@ -35,6 +36,8 @@ export default function ProjectsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+  const [allUsers, setAllUsers] = useState([]);
+  const [selectedMembers, setSelectedMembers] = useState([]);
 
   const {
     register,
@@ -69,14 +72,24 @@ export default function ProjectsPage() {
     return () => clearTimeout(timer);
   }, [fetchProjects]);
 
+  useEffect(() => {
+    if (!canManage) return;
+    api
+      .get('/users')
+      .then((res) => setAllUsers(res.data.data.users || []))
+      .catch(() => {});
+  }, [canManage]);
+
   const openCreateModal = () => {
     setEditingProject(null);
+    setSelectedMembers(user?.id ? [user.id] : []);
     reset({ name: '', description: '', status: 'Active', startDate: '', dueDate: '' });
     setModalOpen(true);
   };
 
   const openEditModal = (project) => {
     setEditingProject(project);
+    setSelectedMembers((project.members || []).map((m) => m._id || m));
     reset({
       name: project.name,
       description: project.description || '',
@@ -87,9 +100,17 @@ export default function ProjectsPage() {
     setModalOpen(true);
   };
 
+  const toggleMember = (memberId) => {
+    if (editingProject?.owner?._id === memberId) return;
+    setSelectedMembers((prev) =>
+      prev.includes(memberId) ? prev.filter((id) => id !== memberId) : [...prev, memberId]
+    );
+  };
+
   const onSubmit = async (values) => {
     const payload = {
       ...values,
+      members: selectedMembers,
       startDate: values.startDate || undefined,
       dueDate: values.dueDate || undefined,
     };
@@ -294,6 +315,40 @@ export default function ProjectsPage() {
             <Input label="Start Date" type="date" {...register('startDate')} />
             <Input label="Due Date" type="date" {...register('dueDate')} />
           </div>
+          {canManage && allUsers.length > 0 && (
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-peacock">
+                Project Members ({selectedMembers.length})
+              </label>
+              <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-arctic bg-slate-50 p-2.5">
+                {allUsers.map((u) => {
+                  const isOwner = editingProject?.owner?._id === u._id;
+                  const checked = selectedMembers.includes(u._id) || isOwner;
+                  return (
+                    <label
+                      key={u._id}
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-white"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={isOwner}
+                          onChange={() => toggleMember(u._id)}
+                          className="h-4 w-4 accent-spruce"
+                        />
+                        <Avatar src={u.avatar} name={u.name} size="xs" />
+                        <span className="truncate font-medium text-peacock">{u.name}</span>
+                      </span>
+                      <span className="shrink-0 text-xs text-spruce">
+                        {isOwner ? 'Owner' : u.role}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Cancel

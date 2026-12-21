@@ -78,6 +78,16 @@ app.get('/api/health', (req, res) => {
 
 // Ensure MongoDB connection is established before handling API routes (for serverless)
 app.use('/api', async (req, res, next) => {
+  // Fast-path unauthenticated /auth/me checks without waiting on a DB cold start
+  if (
+    req.method === 'GET' &&
+    req.path === '/auth/me' &&
+    !req.cookies?.token &&
+    !req.headers.authorization
+  ) {
+    return next();
+  }
+
   try {
     await connectDB();
     next();

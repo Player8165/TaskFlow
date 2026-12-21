@@ -1,13 +1,35 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Search, Plus } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../api/axios';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Modal from '../components/ui/Modal';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/StateViews';
 
+const createTaskSchema = z.object({
+  projectId: z.string().min(1, 'Please select a project'),
+  title: z.string().trim().min(2, 'Task title must be at least 2 characters'),
+  description: z.string().trim().optional(),
+  assignedTo: z.string().optional(),
+  priority: z.enum(['Low', 'Medium', 'High', 'Critical']),
+  status: z.enum(['Todo', 'In Progress', 'Review', 'Completed', 'Cancelled']),
+  dueDate: z.string().optional(),
+  labels: z.string().optional(),
+});
+
 export default function MyTasksPage() {
+  const { user } = useSelector((state) => state.auth);
+  const canAssignOthers = user?.role === 'Admin' || user?.role === 'Manager';
+
   const [tasks, setTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [filters, setFilters] = useState({
     search: '',
@@ -19,6 +41,30 @@ export default function MyTasksPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(createTaskSchema),
+    defaultValues: {
+      projectId: '',
+      title: '',
+      description: '',
+      assignedTo: user?.id || '',
+      priority: 'Medium',
+      status: 'Todo',
+      dueDate: '',
+      labels: '',
+    },
+  });
+
+  const selectedProjectId = watch('projectId');
+  const selectedProject = projects.find((p) => p._id === selectedProjectId);
 
   const fetchTasks = useCallback(async () => {
     setLoading(true);
@@ -50,14 +96,65 @@ export default function MyTasksPage() {
     return () => clearTimeout(timer);
   }, [fetchTasks]);
 
+  useEffect(() => {
+    api
+      .get('/projects', { params: { limit: 50 } })
+      .then((res) => setProjects(res.data.data.projects || []))
+      .catch(() => {});
+  }, []);
+
+  const openCreateModal = () => {
+    reset({
+      projectId: projects[0]?._id || '',
+      title: '',
+      description: '',
+      assignedTo: user?.id || '',
+      priority: 'Medium',
+      status: 'Todo',
+      dueDate: '',
+      labels: '',
+    });
+    setModalOpen(true);
+  };
+
+  const onCreateTask = async (values) => {
+    try {
+      await api.post('/tasks', {
+        projectId: values.projectId,
+        title: values.title,
+        description: values.description || '',
+        assignedTo: values.assignedTo || null,
+        priority: values.priority,
+        status: values.status,
+        dueDate: values.dueDate || undefined,
+        labels: values.labels
+          ? values.labels
+              .split(',')
+              .map((l) => l.trim())
+              .filter(Boolean)
+          : [],
+      });
+      toast.success('Task created');
+      setModalOpen(false);
+      fetchTasks();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
   const updateFilter = (key, value) =>
     setFilters((prev) => ({ ...prev, [key]: value, page: 1 }));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Tasks</h1>
-        <p className="text-sm text-slate-500">All tasks currently assigned to you.</p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">My Tasks</h1>
+          <p className="text-sm text-slate-500">All tasks currently assigned to you.</p>
+        </div>
+        <Button onClick={openCreateModal} disabled={projects.length === 0}>
+          <Plus className="h-4 w-4" /> Add Task
+        </Button>
       </div>
 
       {/* Filter Bar */}
@@ -117,7 +214,16 @@ export default function MyTasksPage() {
       ) : tasks.length === 0 ? (
         <EmptyState
           title="No matching tasks"
-          description="You have no assigned tasks matching the current filters."
+          description={
+            projects.length === 0
+              ? 'Join or create a project first to add tasks.'
+              : 'You have no assigned tasks matching the current filters.'
+          }
+          action={
+            projects.length > 0 ? (
+              <Button onClick={openCreateModal}>Add Task</Button>
+            ) : null
+          }
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
@@ -181,6 +287,105 @@ export default function MyTasksPage() {
           </div>
         </div>
       )}
+
+      {/* Add Task Modal */}
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Add Task">
+        <form onSubmit={handleSubmit(onCreateTask)} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-peacock">Project</label>
+            <select
+              className="w-full rounded-xl border border-arctic bg-white px-3 py-2 text-sm text-peacock"
+              {...register('projectId')}
+            >
+              <option value="">Select a project...</option>
+              {projects.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            {errors.projectId && (
+              <p className="mt-1 text-xs font-medium text-[#b93c23]">{errors.projectId.message}</p>
+            )}
+          </div>
+
+          <Input label="Title" error={errors.title?.message} {...register('title')} />
+
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-peacock">Description</label>
+            <textarea
+              rows={3}
+              className="w-full rounded-xl border border-arctic px-3.5 py-2 text-sm text-peacock focus:border-sapphire focus:outline-none"
+              {...register('description')}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-peacock">Priority</label>
+              <select
+                className="w-full rounded-xl border border-arctic bg-white px-3 py-2 text-sm text-peacock"
+                {...register('priority')}
+              >
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-peacock">Status</label>
+              <select
+                className="w-full rounded-xl border border-arctic bg-white px-3 py-2 text-sm text-peacock"
+                {...register('status')}
+              >
+                <option value="Todo">Todo</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Review">Review</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-peacock">Assign To</label>
+              <select
+                className="w-full rounded-xl border border-arctic bg-white px-3 py-2 text-sm text-peacock"
+                {...register('assignedTo')}
+              >
+                <option value="">Unassigned</option>
+                {canAssignOthers ? (
+                  (selectedProject?.members || []).map((m) => (
+                    <option key={m._id} value={m._id}>
+                      {m.name}
+                    </option>
+                  ))
+                ) : (
+                  <option value={user?.id}>{user?.name} (Me)</option>
+                )}
+              </select>
+            </div>
+            <Input label="Due Date" type="date" {...register('dueDate')} />
+          </div>
+
+          <Input
+            label="Labels (comma-separated)"
+            placeholder="frontend, bug, urgent"
+            {...register('labels')}
+          />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              Create Task
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

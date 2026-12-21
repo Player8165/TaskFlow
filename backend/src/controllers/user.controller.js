@@ -22,6 +22,38 @@ export const listUsers = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: { users } });
 });
 
+export const createUser = asyncHandler(async (req, res) => {
+  const { name, email, password, role } = req.body;
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    throw new AppError('An account with this email already exists.', 409);
+  }
+
+  const created = await User.create({
+    name,
+    email,
+    password,
+    role,
+    authProvider: 'local',
+  });
+
+  res.status(201).json({
+    success: true,
+    data: {
+      user: {
+        _id: created._id,
+        name: created.name,
+        email: created.email,
+        role: created.role,
+        avatar: created.avatar,
+        authProvider: created.authProvider,
+        createdAt: created.createdAt,
+      },
+    },
+  });
+});
+
 export const updateUserRole = asyncHandler(async (req, res) => {
   const { role } = req.body;
   const allowedRoles = ['Admin', 'Manager', 'Member'];

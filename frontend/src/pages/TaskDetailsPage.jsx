@@ -11,6 +11,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
+import Avatar from '../components/ui/Avatar';
 import { LoadingState, ErrorState } from '../components/ui/StateViews';
 
 const editTaskSchema = z.object({
@@ -290,12 +291,15 @@ export default function TaskDetailsPage() {
                 comments.map((c) => (
                   <div key={c._id} className="rounded-xl border border-arctic/60 bg-slate-50 p-3">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-peacock">{c.author?.name}</span>
+                      <div className="flex items-center gap-2">
+                        <Avatar src={c.author?.avatar} name={c.author?.name} size="xs" />
+                        <span className="font-semibold text-peacock">{c.author?.name}</span>
+                      </div>
                       <span className="text-slate-400">
                         {new Date(c.createdAt).toLocaleString()}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-spruce">{c.content}</p>
+                    <p className="mt-1.5 pl-8 text-sm text-spruce">{c.content}</p>
                   </div>
                 ))
               )}

@@ -46,3 +46,12 @@ export const updateProfileSchema = z.object({
     newPassword: z.string().min(6, 'New password must be at least 6 characters').optional(),
   }),
 });
+
+export const createTeamMemberSchema = z.object({
+  body: z.object({
+    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+    email: z.string().trim().email('Valid email is required').toLowerCase(),
+    password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+    role: z.enum(['Admin', 'Manager', 'Member']).optional().default('Member'),
+  }),
+});

@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { logoutUser } from '../../features/auth/authSlice';
-import Badge from '../ui/Badge';
+import Avatar from '../ui/Avatar';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -89,12 +89,17 @@ export default function AppLayout() {
         </nav>
 
         <div className="border-t border-sapphire/25 bg-peacock/40 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-lace">{user?.name}</p>
-              <p className="truncate text-xs text-arctic/80">{user?.email}</p>
+          <div className="mb-3 flex items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Avatar src={user?.avatar} name={user?.name} size="sm" className="ring-sapphire/60" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-lace">{user?.name}</p>
+                <p className="truncate text-xs text-arctic/80">{user?.email}</p>
+              </div>
             </div>
-            <Badge label={user?.role} className="shrink-0 bg-ballet text-peacock ring-0" />
+            <span className="inline-flex shrink-0 items-center rounded-full bg-lace px-2.5 py-0.5 text-xs font-bold text-peacock shadow-xs">
+              {user?.role}
+            </span>
           </div>
           <button
             onClick={handleLogout}

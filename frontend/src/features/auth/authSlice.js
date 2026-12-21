@@ -101,7 +101,6 @@ const authSlice = createSlice({
       .addCase(fetchCurrentUser.fulfilled, handleAuthSuccess)
       .addCase(fetchCurrentUser.rejected, (state) => {
         state.loading = false;
-        state.user = null;
         state.initialized = true;
       })
       .addCase(registerUser.pending, handleAuthPending)

@@ -25,6 +25,7 @@ export const updateProjectSchema = z.object({
     .object({
       name: z.string().trim().min(2).max(150).optional(),
       description: z.string().trim().max(2000).optional(),
+      members: z.array(objectId).optional(),
       status: z.enum(['Active', 'On Hold', 'Completed', 'Archived']).optional(),
       startDate: z.coerce.date().optional(),
       dueDate: z.coerce.date().optional(),

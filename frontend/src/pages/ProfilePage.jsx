@@ -7,6 +7,7 @@ import { updateProfile } from '../features/auth/authSlice';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
+import Avatar from '../components/ui/Avatar';
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
@@ -62,12 +63,16 @@ export default function ProfilePage() {
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
-          <div>
-            <p className="text-sm font-medium text-slate-900">{user?.email}</p>
-            <p className="text-xs capitalize text-slate-500">
-              Sign-in method: {user?.authProvider}
-            </p>
+        <div className="mb-6 flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-3.5">
+            <Avatar src={user?.avatar} name={user?.name} size="lg" />
+            <div>
+              <p className="text-base font-bold text-slate-900">{user?.name}</p>
+              <p className="text-sm font-medium text-slate-700">{user?.email}</p>
+              <p className="text-xs capitalize text-slate-500">
+                Sign-in method: {user?.authProvider}
+              </p>
+            </div>
           </div>
           <Badge label={user?.role} />
         </div>

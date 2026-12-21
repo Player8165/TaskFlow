@@ -11,6 +11,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
+import Avatar from '../components/ui/Avatar';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/StateViews';
 
 const TASK_STATUSES = ['Todo', 'In Progress', 'Review', 'Completed', 'Cancelled'];
@@ -394,9 +395,12 @@ export default function ProjectDetailsPage() {
             <ul className="divide-y divide-slate-100">
               {project.members.map((member) => (
                 <li key={member._id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">{member.name}</p>
-                    <p className="text-xs text-slate-500">{member.email}</p>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Avatar src={member.avatar} name={member.name} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900">{member.name}</p>
+                      <p className="truncate text-xs text-slate-500">{member.email}</p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge label={member.role} />

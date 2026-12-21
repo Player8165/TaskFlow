@@ -41,13 +41,14 @@ export default function SocialAuthButtons() {
 
     const redirectUri = `${window.location.origin}${FB_REDIRECT_PATH}`;
     setFbLoading(true);
+    const toastId = toast.loading('Completing Facebook sign-in...');
     dispatch(facebookLogin({ code, redirectUri }))
       .then((result) => {
         if (facebookLogin.fulfilled.match(result)) {
-          toast.success('Signed in with Facebook');
+          toast.success('Signed in with Facebook', { id: toastId });
           navigate('/dashboard', { replace: true });
         } else {
-          toast.error(result.payload?.message || 'Facebook login failed');
+          toast.error(result.payload?.message || 'Facebook login failed', { id: toastId });
         }
       })
       .finally(() => setFbLoading(false));

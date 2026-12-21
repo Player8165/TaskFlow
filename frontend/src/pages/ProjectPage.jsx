@@ -27,8 +27,7 @@ export default function ProjectsPage() {
   const { user } = useSelector((state) => state.auth);
   const canManage = user?.role === 'Admin' || user?.role === 'Manager';
 
-  const cacheKey = `projects:${page}:${status}:${search.trim()}`;
-  const initialCache = getCached(cacheKey);
+  const initialCache = getCached('projects:1::');
 
   const [projects, setProjects] = useState(initialCache?.projects || []);
   const [pagination, setPagination] = useState(initialCache?.pagination || { page: 1, totalPages: 1 });

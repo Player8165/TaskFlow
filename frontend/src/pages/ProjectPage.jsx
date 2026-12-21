@@ -338,7 +338,7 @@ export default function ProjectsPage() {
               <option value="Archived">Archived</option>
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input label="Start Date" type="date" {...register('startDate')} />
             <Input label="Due Date" type="date" {...register('dueDate')} />
           </div>

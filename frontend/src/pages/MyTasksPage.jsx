@@ -730,7 +730,7 @@ export default function MyTasksPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-semibold text-peacock">Priority</label>
               <select
@@ -758,7 +758,7 @@ export default function MyTasksPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-semibold text-peacock">Assign To</label>
               <select

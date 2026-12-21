@@ -180,3 +180,28 @@ export const deleteProject = async (projectId, user) => {
   await project.deleteOne();
   return { deletedProjectId: projectId, deletedTasksCount: taskIds.length };
 };
+
+export const getProjectActivity = async (projectId, query, user) => {
+  const project = await Project.findById(projectId).select('owner members').lean();
+  if (!project) {
+    throw new AppError('Project not found.', 404);
+  }
+
+  ensureCanAccessProject(project, user);
+
+  const tasks = await Task.find({ projectId }).select('_id').lean();
+  const taskIds = tasks.map((t) => t._id);
+  if (taskIds.length === 0) return [];
+
+  const filter = { taskId: { $in: taskIds } };
+  if (query.action) {
+    filter.action = query.action;
+  }
+
+  return ActivityLog.find(filter)
+    .populate('actor', 'name email role avatar')
+    .populate('taskId', 'title status priority')
+    .sort({ timestamp: -1 })
+    .limit(query.limit || 50)
+    .lean();
+};

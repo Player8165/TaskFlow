@@ -64,7 +64,9 @@ test('Auth, Task, and Project Zod validators enforce business schemas', async ()
   const { createTaskSchema, updateTaskStatusSchema } = await import(
     '../src/validators/task.validator.js'
   );
-  const { createProjectSchema } = await import('../src/validators/project.validator.js');
+  const { createProjectSchema, projectActivityQuerySchema } = await import(
+    '../src/validators/project.validator.js'
+  );
 
   assert.equal(
     facebookAuthSchema.safeParse({
@@ -99,6 +101,20 @@ test('Auth, Task, and Project Zod validators enforce business schemas', async ()
       body: { name: 'Alpha Project', status: 'Active' },
     }).success,
     true
+  );
+  assert.equal(
+    projectActivityQuerySchema.safeParse({
+      params: { id: '507f1f77bcf86cd799439011' },
+      query: { action: 'STATUS_CHANGED', limit: 25 },
+    }).success,
+    true
+  );
+  assert.equal(
+    projectActivityQuerySchema.safeParse({
+      params: { id: '507f1f77bcf86cd799439011' },
+      query: { action: 'INVALID_ACTION' },
+    }).success,
+    false
   );
 });
 

@@ -47,3 +47,12 @@ export const deleteProject = asyncHandler(async (req, res) => {
     data: summary,
   });
 });
+
+export const getProjectActivity = asyncHandler(async (req, res) => {
+  const activity = await projectService.getProjectActivity(
+    req.params.id,
+    req.query,
+    req.user
+  );
+  res.status(200).json({ success: true, data: { activity } });
+});

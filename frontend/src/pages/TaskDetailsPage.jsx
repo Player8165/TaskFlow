@@ -372,7 +372,7 @@ export default function TaskDetailsPage() {
               {...register('description')}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-semibold text-peacock">Priority</label>
               <select
@@ -399,7 +399,7 @@ export default function TaskDetailsPage() {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {canManageUsers && (
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-peacock">

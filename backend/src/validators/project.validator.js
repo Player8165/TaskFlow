@@ -55,3 +55,20 @@ export const listProjectsQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(50).default(10),
   }),
 });
+
+export const projectActivityQuerySchema = z.object({
+  params: z.object({ id: objectId }),
+  query: z.object({
+    action: z
+      .enum([
+        'TASK_CREATED',
+        'TASK_ASSIGNED',
+        'STATUS_CHANGED',
+        'PRIORITY_CHANGED',
+        'TASK_UPDATED',
+        'COMMENT_ADDED',
+      ])
+      .optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  }),
+});

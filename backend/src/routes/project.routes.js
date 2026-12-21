@@ -9,6 +9,7 @@ import {
   projectIdParamSchema,
   projectMemberSchema,
   listProjectsQuerySchema,
+  projectActivityQuerySchema,
 } from '../validators/project.validator.js';
 
 const router = Router();
@@ -25,6 +26,12 @@ router.post(
 router.get('/', validate(listProjectsQuerySchema), projectController.listProjects);
 
 router.get('/:id', validate(projectIdParamSchema), projectController.getProjectById);
+
+router.get(
+  '/:id/activity',
+  validate(projectActivityQuerySchema),
+  projectController.getProjectActivity
+);
 
 router.put(
   '/:id',

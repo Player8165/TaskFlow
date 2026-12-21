@@ -12,6 +12,16 @@ export default function SocialAuthButtons() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [fbLoading, setFbLoading] = useState(false);
+  const [googleWidth, setGoogleWidth] = useState('320');
+
+  useEffect(() => {
+    const updateWidth = () => {
+      setGoogleWidth(window.innerWidth < 400 ? '250' : '320');
+    };
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
 
   // Handle Facebook OAuth redirect callback (?code=...&state=...)
   useEffect(() => {
@@ -101,11 +111,11 @@ export default function SocialAuthButtons() {
         </div>
       </div>
 
-      <div className="flex justify-center">
+      <div className="flex w-full justify-center overflow-hidden">
         <GoogleLogin
           onSuccess={handleGoogleSuccess}
           onError={() => toast.error('Google Sign-In failed')}
-          width="350"
+          width={googleWidth}
           text="continue_with"
         />
       </div>

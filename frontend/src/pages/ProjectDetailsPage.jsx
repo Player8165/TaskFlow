@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, UserPlus, UserMinus, ArrowLeft, LayoutGrid, List as ListIcon, Search, GripVertical } from 'lucide-react';
+import { Plus, UserPlus, UserMinus, ArrowLeft, LayoutGrid, List as ListIcon, Search, GripVertical, Clock, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { invalidatePrefix } from '../utils/cache';
@@ -50,6 +50,9 @@ export default function ProjectDetailsPage() {
   const [taskSearch, setTaskSearch] = useState('');
   const [taskPriorityFilter, setTaskPriorityFilter] = useState('');
   const [draggedTaskId, setDraggedTaskId] = useState(null);
+  const [activity, setActivity] = useState([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityActionFilter, setActivityActionFilter] = useState('');
 
   const canManage =
     user?.role === 'Admin' ||
@@ -98,6 +101,29 @@ export default function ProjectDetailsPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const loadActivity = useCallback(
+    async (actionFilter = activityActionFilter) => {
+      setActivityLoading(true);
+      try {
+        const params = { limit: 60 };
+        if (actionFilter) params.action = actionFilter;
+        const { data } = await api.get(`/projects/${id}/activity`, { params });
+        setActivity(data.data.activity || []);
+      } catch (err) {
+        toast.error(err.message);
+      } finally {
+        setActivityLoading(false);
+      }
+    },
+    [id, activityActionFilter]
+  );
+
+  useEffect(() => {
+    if (viewMode === 'activity') {
+      loadActivity();
+    }
+  }, [viewMode, loadActivity]);
 
   const handleAddMember = async () => {
     if (!selectedUserId) return;
@@ -235,31 +261,63 @@ export default function ProjectDetailsPage() {
         <div className={viewMode === 'board' ? 'space-y-4 lg:col-span-3' : 'space-y-4 lg:col-span-2'}>
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="text-lg font-bold text-peacock">
-              Tasks ({filteredTasks.length}
-              {filteredTasks.length !== tasks.length ? ` of ${tasks.length}` : ''})
+              {viewMode === 'activity'
+                ? `Project Activity (${activity.length})`
+                : `Tasks (${filteredTasks.length}${
+                    filteredTasks.length !== tasks.length ? ` of ${tasks.length}` : ''
+                  })`}
             </h2>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  value={taskSearch}
-                  onChange={(e) => setTaskSearch(e.target.value)}
-                  placeholder="Filter tasks..."
-                  className="w-40 rounded-lg border border-arctic bg-white py-1.5 pr-2.5 pl-8 text-xs text-peacock focus:border-sapphire focus:outline-none sm:w-48"
-                />
-              </div>
-              <select
-                value={taskPriorityFilter}
-                onChange={(e) => setTaskPriorityFilter(e.target.value)}
-                className="rounded-lg border border-arctic bg-white px-2.5 py-1.5 text-xs text-peacock focus:border-sapphire focus:outline-none"
-              >
-                <option value="">All Priorities</option>
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
-              </select>
+              {viewMode === 'activity' ? (
+                <>
+                  <select
+                    value={activityActionFilter}
+                    onChange={(e) => setActivityActionFilter(e.target.value)}
+                    className="rounded-lg border border-arctic bg-white px-2.5 py-1.5 text-xs text-peacock focus:border-sapphire focus:outline-none"
+                  >
+                    <option value="">All Actions</option>
+                    <option value="TASK_CREATED">Task Created</option>
+                    <option value="STATUS_CHANGED">Status Changed</option>
+                    <option value="PRIORITY_CHANGED">Priority Changed</option>
+                    <option value="TASK_ASSIGNED">Task Assigned</option>
+                    <option value="TASK_UPDATED">Task Updated</option>
+                    <option value="COMMENT_ADDED">Comment Added</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => loadActivity()}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-arctic bg-white px-2.5 py-1.5 text-xs font-semibold text-spruce hover:bg-arctic/40"
+                    title="Refresh activity"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${activityLoading ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="relative w-full sm:w-auto">
+                    <Search className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      value={taskSearch}
+                      onChange={(e) => setTaskSearch(e.target.value)}
+                      placeholder="Filter tasks..."
+                      className="w-full rounded-lg border border-arctic bg-white py-1.5 pr-2.5 pl-8 text-xs text-peacock focus:border-sapphire focus:outline-none sm:w-48"
+                    />
+                  </div>
+                  <select
+                    value={taskPriorityFilter}
+                    onChange={(e) => setTaskPriorityFilter(e.target.value)}
+                    className="rounded-lg border border-arctic bg-white px-2.5 py-1.5 text-xs text-peacock focus:border-sapphire focus:outline-none"
+                  >
+                    <option value="">All Priorities</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </>
+              )}
               <div className="inline-flex rounded-lg border border-arctic bg-white p-0.5">
                 <button
                   type="button"
@@ -283,11 +341,71 @@ export default function ProjectDetailsPage() {
                 >
                   <LayoutGrid className="h-3.5 w-3.5" /> Kanban
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('activity')}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    viewMode === 'activity'
+                      ? 'bg-peacock text-lace'
+                      : 'text-spruce hover:bg-arctic/40'
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5" /> Activity
+                </button>
               </div>
             </div>
           </div>
 
-          {filteredTasks.length === 0 ? (
+          {viewMode === 'activity' ? (
+            activityLoading && activity.length === 0 ? (
+              <LoadingState message="Loading project activity..." />
+            ) : activity.length === 0 ? (
+              <EmptyState
+                title="No project activity yet"
+                description="Creating, updating, assigning, or commenting on tasks will appear here."
+              />
+            ) : (
+              <div className="rounded-xl border border-arctic bg-white p-5 shadow-xs">
+                <ol className="space-y-4 border-l-2 border-arctic pl-4">
+                  {activity.map((item) => (
+                    <li key={item._id} className="flex items-start gap-3">
+                      <Avatar src={item.actor?.avatar} name={item.actor?.name} size="sm" />
+                      <div className="min-w-0 flex-1 text-xs">
+                        <p className="font-semibold text-peacock">
+                          {item.actor?.name || 'System'}{' '}
+                          <span className="font-normal text-spruce">
+                            {item.action.toLowerCase().replace(/_/g, ' ')}
+                          </span>{' '}
+                          {item.taskId?._id ? (
+                            <Link
+                              to={`/tasks/${item.taskId._id}`}
+                              className="font-semibold text-peacock underline decoration-sapphire underline-offset-2 hover:text-spruce"
+                            >
+                              {item.taskId.title}
+                            </Link>
+                          ) : (
+                            <span className="font-medium text-spruce">
+                              {item.metadata?.title || 'a task'}
+                            </span>
+                          )}
+                        </p>
+                        {item.metadata?.from && item.metadata?.to && (
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <Badge label={item.metadata.from} />
+                            <span>→</span>
+                            <Badge label={item.metadata.to} />
+                          </div>
+                        )}
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {new Date(item.timestamp).toLocaleString()}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )
+          ) : filteredTasks.length === 0 ? (
             <EmptyState
               title="No tasks yet"
               description={
@@ -446,7 +564,7 @@ export default function ProjectDetailsPage() {
               {...register('description')}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Priority</label>
               <select
@@ -473,7 +591,7 @@ export default function ProjectDetailsPage() {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Assign To</label>
               <select

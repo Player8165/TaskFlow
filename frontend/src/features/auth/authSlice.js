@@ -39,9 +39,10 @@ export const googleLogin = createAsyncThunk('auth/google', async (credential, { 
 
 export const facebookLogin = createAsyncThunk(
   'auth/facebook',
-  async (accessToken, { rejectWithValue }) => {
+  async (payload, { rejectWithValue }) => {
     try {
-      const { data } = await api.post('/auth/facebook', { accessToken });
+      const body = typeof payload === 'string' ? { accessToken: payload } : payload;
+      const { data } = await api.post('/auth/facebook', body);
       return data.data.user;
     } catch (err) {
       return rejectWithValue(err);

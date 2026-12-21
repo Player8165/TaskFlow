@@ -112,9 +112,27 @@ export const loginWithGoogle = async (credential) => {
   return { user: sanitizeUser(user), token };
 };
 
-export const loginWithFacebook = async (accessToken) => {
+export const loginWithFacebook = async ({ accessToken: rawAccessToken, code, redirectUri }) => {
   let fbData;
   try {
+    let accessToken = rawAccessToken;
+
+    // 0. If using OAuth redirect flow, exchange authorization code for an access token
+    if (!accessToken && code && redirectUri) {
+      const tokenRes = await axios.get('https://graph.facebook.com/v21.0/oauth/access_token', {
+        params: {
+          client_id: process.env.FACEBOOK_APP_ID,
+          client_secret: process.env.FACEBOOK_APP_SECRET,
+          redirect_uri: redirectUri,
+          code,
+        },
+      });
+      accessToken = tokenRes.data?.access_token;
+      if (!accessToken) {
+        throw new Error('Facebook did not return an access token.');
+      }
+    }
+
     // 1. Validate the token belongs to your Facebook App
     const appToken = `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`;
     const debugRes = await axios.get('https://graph.facebook.com/debug_token', {

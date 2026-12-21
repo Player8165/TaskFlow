@@ -26,9 +26,16 @@ export const googleAuthSchema = z.object({
 });
 
 export const facebookAuthSchema = z.object({
-  body: z.object({
-    accessToken: z.string().min(1, 'Facebook access token is required'),
-  }),
+  body: z
+    .object({
+      accessToken: z.string().min(1).optional(),
+      code: z.string().min(1).optional(),
+      redirectUri: z.string().url().optional(),
+    })
+    .refine(
+      (data) => Boolean(data.accessToken) || (Boolean(data.code) && Boolean(data.redirectUri)),
+      { message: 'Either accessToken or both code and redirectUri are required.' }
+    ),
 });
 
 export const updateProfileSchema = z.object({

@@ -5,60 +5,53 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { googleLogin, facebookLogin } from '../../features/auth/authSlice';
 
-let fbInitialized = false;
+const FB_STATE_KEY = 'fb_oauth_state';
+const FB_REDIRECT_PATH = '/login';
 
 export default function SocialAuthButtons() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [fbReady, setFbReady] = useState(false);
   const [fbLoading, setFbLoading] = useState(false);
-  const [fbError, setFbError] = useState('');
 
-  // Load Facebook JS SDK once
+  // Handle Facebook OAuth redirect callback (?code=...&state=...)
   useEffect(() => {
-    const appId = import.meta.env.VITE_FACEBOOK_APP_ID;
-    if (!appId) {
-      setFbError('Facebook App ID is missing. Check VITE_FACEBOOK_APP_ID in frontend/.env.');
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    const fbError = params.get('error');
+    const fbErrorDesc = params.get('error_description');
+
+    if (!code && !fbError) return;
+
+    // Clean URL immediately so React StrictMode doesn't process a single-use code twice
+    window.history.replaceState({}, '', window.location.pathname);
+
+    const savedState = sessionStorage.getItem(FB_STATE_KEY);
+    sessionStorage.removeItem(FB_STATE_KEY);
+
+    if (fbError) {
+      toast.error(fbErrorDesc || 'Facebook login was cancelled.');
       return;
     }
 
-    const initFB = () => {
-      if (!window.FB) return;
-      if (!fbInitialized) {
-        window.FB.init({
-          appId,
-          cookie: true,
-          xfbml: false,
-          version: 'v21.0',
-        });
-        fbInitialized = true;
-      }
-      setFbError('');
-      setFbReady(true);
-    };
-
-    if (window.FB) {
-      initFB();
+    if (!state || !savedState || state !== savedState) {
+      toast.error('Facebook login verification failed. Please try again.');
       return;
     }
 
-    window.fbAsyncInit = initFB;
-
-    const scriptId = 'facebook-jssdk';
-    if (!document.getElementById(scriptId)) {
-      const script = document.createElement('script');
-      script.id = scriptId;
-      script.src = 'https://connect.facebook.net/en_US/sdk.js';
-      script.async = true;
-      script.defer = true;
-      script.onerror = () => {
-        setFbError(
-          'Failed to load Facebook SDK. Disable any ad/tracker blocker and try again.'
-        );
-      };
-      document.body.appendChild(script);
-    }
-  }, []);
+    const redirectUri = `${window.location.origin}${FB_REDIRECT_PATH}`;
+    setFbLoading(true);
+    dispatch(facebookLogin({ code, redirectUri }))
+      .then((result) => {
+        if (facebookLogin.fulfilled.match(result)) {
+          toast.success('Signed in with Facebook');
+          navigate('/dashboard', { replace: true });
+        } else {
+          toast.error(result.payload?.message || 'Facebook login failed');
+        }
+      })
+      .finally(() => setFbLoading(false));
+  }, [dispatch, navigate]);
 
   const handleGoogleSuccess = async (credentialResponse) => {
     const result = await dispatch(googleLogin(credentialResponse.credential));
@@ -71,48 +64,29 @@ export default function SocialAuthButtons() {
   };
 
   const handleFacebookClick = () => {
-    if (fbLoading) return;
-
-    if (fbError) {
-      toast.error(fbError);
-      return;
-    }
-
-    if (!window.FB || !fbReady) {
-      toast.error('Facebook SDK is still loading. Please try again in a moment.');
+    const appId = import.meta.env.VITE_FACEBOOK_APP_ID;
+    if (!appId) {
+      toast.error('Facebook App ID is missing. Check VITE_FACEBOOK_APP_ID.');
       return;
     }
 
     setFbLoading(true);
-    try {
-      window.FB.login(
-        (response) => {
-          if (response?.authResponse?.accessToken) {
-            dispatch(facebookLogin(response.authResponse.accessToken))
-              .then((result) => {
-                if (facebookLogin.fulfilled.match(result)) {
-                  toast.success('Signed in with Facebook');
-                  navigate('/dashboard');
-                } else {
-                  toast.error(result.payload?.message || 'Facebook login failed');
-                }
-              })
-              .finally(() => setFbLoading(false));
-          } else {
-            setFbLoading(false);
-            toast.error('Facebook login was cancelled.');
-          }
-        },
-        { scope: 'public_profile,email' }
-      );
-    } catch (err) {
-      setFbLoading(false);
-      console.error('Facebook login error:', err);
-      toast.error(
-        err?.message ||
-          'Facebook login popup could not open. Note: FB.login requires HTTPS in most browsers.'
-      );
-    }
+    const state =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    sessionStorage.setItem(FB_STATE_KEY, state);
+
+    const redirectUri = `${window.location.origin}${FB_REDIRECT_PATH}`;
+    const authUrl = new URL('https://www.facebook.com/v21.0/dialog/oauth');
+    authUrl.searchParams.set('client_id', appId);
+    authUrl.searchParams.set('redirect_uri', redirectUri);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('scope', 'public_profile,email');
+    authUrl.searchParams.set('state', state);
+
+    // Full-page OAuth redirect avoids Facebook JS SDK popup bugs (e.g. opening home.php)
+    window.location.assign(authUrl.toString());
   };
 
   return (
@@ -144,7 +118,7 @@ export default function SocialAuthButtons() {
         <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
         </svg>
-        {fbLoading ? 'Connecting to Facebook...' : 'Continue with Facebook'}
+        {fbLoading ? 'Redirecting to Facebook...' : 'Continue with Facebook'}
       </button>
     </div>
   );

@@ -21,7 +21,7 @@ export const googleLogin = asyncHandler(async (req, res) => {
 });
 
 export const facebookLogin = asyncHandler(async (req, res) => {
-  const { user, token } = await authService.loginWithFacebook(req.body.accessToken);
+  const { user, token } = await authService.loginWithFacebook(req.body);
   sendAuthCookie(res, token);
   res.status(200).json({ success: true, data: { user } });
 });

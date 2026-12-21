@@ -16,6 +16,7 @@ import { logoutUser } from '../../features/auth/authSlice';
 import api from '../../api/axios';
 import { getCached, setCached } from '../../utils/cache';
 import Avatar from '../ui/Avatar';
+import ThemeSwitcher from '../ui/ThemeSwitcher';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -123,8 +124,9 @@ export default function AppLayout() {
           ))}
         </nav>
 
-        <div className="border-t border-sapphire/25 bg-peacock/40 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2.5">
+        <div className="border-t border-sapphire/25 bg-peacock/40 p-4 space-y-3">
+          <ThemeSwitcher placement="up" />
+          <div className="flex items-center justify-between gap-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <Avatar src={user?.avatar} name={user?.name} size="sm" className="ring-sapphire/60" />
               <div className="min-w-0">
@@ -157,7 +159,7 @@ export default function AppLayout() {
             <Menu className="h-6 w-6" />
           </button>
           <span className="text-base font-extrabold text-peacock">TaskFlow</span>
-          <div className="w-8" />
+          <ThemeSwitcher placement="down" compact />
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">

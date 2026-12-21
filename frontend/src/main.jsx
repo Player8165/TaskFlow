@@ -4,9 +4,12 @@ import { Provider } from 'react-redux';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from 'react-hot-toast';
 import { store } from './app/store';
+import { initSavedTheme } from './components/ui/ThemeSwitcher';
 import ErrorBoundary from './components/layout/ErrorBoundary';
 import App from './App';
 import './index.css';
+
+initSavedTheme();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

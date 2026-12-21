@@ -9,6 +9,7 @@ import { Sparkles, CheckCircle2, Users, ShieldCheck } from 'lucide-react';
 import { loginUser, clearAuthError } from '../features/auth/authSlice';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+import ThemeSwitcher from '../components/ui/ThemeSwitcher';
 import SocialAuthButtons from '../components/auth/SocialAuthButtons';
 
 const loginSchema = z.object({
@@ -51,7 +52,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="taskflow-auth-bg flex min-h-screen items-center justify-center p-4 sm:p-6">
+    <div className="taskflow-auth-bg relative flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="fixed top-4 right-4 z-30">
+        <ThemeSwitcher placement="down" compact />
+      </div>
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-arctic/80 bg-white shadow-2xl md:grid-cols-12">
         {/* Vibrant Brand Showcase Panel */}
         <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-peacock via-spruce to-sapphire p-8 text-lace md:col-span-5 md:flex">

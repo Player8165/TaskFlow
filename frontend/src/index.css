@@ -1,42 +1,157 @@
 @import "tailwindcss";
 
-@theme {
-  /* Custom TaskFlow Palette */
-  --color-sapphire: #72b0ab;
-  --color-arctic: #bcdddc;
-  --color-lace: #ffedd1;
-  --color-bubblegum: #fdc1b4;
-  --color-ballet: #fe9179;
-  --color-sage: #cfb97e;
-  --color-pistachio: #b89d47;
-  --color-spruce: #355e58;
-  --color-peacock: #053229;
+@theme inline {
+  /* Dynamic TaskFlow Palette (switches live via [data-theme]) */
+  --color-sapphire: var(--tf-sapphire);
+  --color-arctic: var(--tf-arctic);
+  --color-lace: var(--tf-lace);
+  --color-bubblegum: var(--tf-bubblegum);
+  --color-ballet: var(--tf-ballet);
+  --color-sage: var(--tf-sage);
+  --color-pistachio: var(--tf-pistachio);
+  --color-spruce: var(--tf-spruce);
+  --color-peacock: var(--tf-peacock);
 
-  /* Map Tailwind indigo scale -> Spruce / Sapphire / Peacock so every page adopts the palette */
-  --color-indigo-50: #edf6f5;
-  --color-indigo-100: #d5eaea;
-  --color-indigo-200: #bcdddc;
-  --color-indigo-300: #97c7c4;
-  --color-indigo-400: #72b0ab;
-  --color-indigo-500: #4f8882;
-  --color-indigo-600: #355e58;
-  --color-indigo-700: #234943;
-  --color-indigo-800: #113a32;
-  --color-indigo-900: #053229;
-  --color-indigo-950: #03211b;
+  /* Map Tailwind indigo scale -> active theme primary scale */
+  --color-indigo-50: var(--tf-canvas);
+  --color-indigo-100: var(--tf-arctic);
+  --color-indigo-200: var(--tf-arctic);
+  --color-indigo-300: var(--tf-sapphire);
+  --color-indigo-400: var(--tf-sapphire);
+  --color-indigo-500: var(--tf-spruce);
+  --color-indigo-600: var(--tf-spruce);
+  --color-indigo-700: var(--tf-peacock);
+  --color-indigo-800: var(--tf-peacock);
+  --color-indigo-900: var(--tf-peacock);
+  --color-indigo-950: var(--tf-peacock);
 
-  /* Map Tailwind slate neutrals -> crisp Peacock / Spruce / Arctic neutrals */
-  --color-slate-50: #f3f8f7;
-  --color-slate-100: #e5f0ee;
-  --color-slate-200: #bcdddc;
-  --color-slate-300: #9fc4c2;
-  --color-slate-400: #6b918d;
-  --color-slate-500: #4b706b;
-  --color-slate-600: #355e58;
-  --color-slate-700: #214942;
-  --color-slate-800: #113a31;
-  --color-slate-900: #053229;
-  --color-slate-950: #021c17;
+  /* Map Tailwind slate neutrals -> active theme crisp neutrals */
+  --color-slate-50: var(--tf-canvas);
+  --color-slate-100: var(--tf-surface-muted);
+  --color-slate-200: var(--tf-arctic);
+  --color-slate-300: var(--tf-border-strong);
+  --color-slate-400: var(--tf-muted);
+  --color-slate-500: var(--tf-muted-strong);
+  --color-slate-600: var(--tf-spruce);
+  --color-slate-700: var(--tf-text-body);
+  --color-slate-800: var(--tf-peacock);
+  --color-slate-900: var(--tf-peacock);
+  --color-slate-950: var(--tf-peacock);
+}
+
+/* Theme 1: Peacock Spruce (Default) */
+:root,
+:root[data-theme="peacock"] {
+  --tf-sapphire: #72b0ab;
+  --tf-arctic: #bcdddc;
+  --tf-lace: #ffedd1;
+  --tf-bubblegum: #fdc1b4;
+  --tf-ballet: #fe9179;
+  --tf-sage: #cfb97e;
+  --tf-pistachio: #b89d47;
+  --tf-spruce: #355e58;
+  --tf-peacock: #053229;
+  --tf-canvas: #f3f8f7;
+  --tf-surface-muted: #e5f0ee;
+  --tf-border-strong: #9fc4c2;
+  --tf-muted: #6b918d;
+  --tf-muted-strong: #4b706b;
+  --tf-text-body: #214942;
+}
+
+/* Theme 2: Midnight Indigo */
+:root[data-theme="indigo"] {
+  --tf-sapphire: #6c72e0;
+  --tf-arctic: #d6dafa;
+  --tf-lace: #fff3dc;
+  --tf-bubblegum: #ffd1ca;
+  --tf-ballet: #ff7d6b;
+  --tf-sage: #c7b8ea;
+  --tf-pistachio: #9e87d6;
+  --tf-spruce: #363b8a;
+  --tf-peacock: #16183d;
+  --tf-canvas: #f4f5fc;
+  --tf-surface-muted: #e8eaf8;
+  --tf-border-strong: #adb4f0;
+  --tf-muted: #6d73a8;
+  --tf-muted-strong: #4c5285;
+  --tf-text-body: #262a63;
+}
+
+/* Theme 3: Sunset Terracotta */
+:root[data-theme="sunset"] {
+  --tf-sapphire: #e06d53;
+  --tf-arctic: #f5d6c6;
+  --tf-lace: #fff3e2;
+  --tf-bubblegum: #ffd4b8;
+  --tf-ballet: #f79d5c;
+  --tf-sage: #e2b879;
+  --tf-pistachio: #c78b36;
+  --tf-spruce: #7a2e24;
+  --tf-peacock: #2e1512;
+  --tf-canvas: #fdf6f2;
+  --tf-surface-muted: #f8eae2;
+  --tf-border-strong: #e4b59f;
+  --tf-muted: #8f6359;
+  --tf-muted-strong: #6e443b;
+  --tf-text-body: #4d221c;
+}
+
+/* Theme 4: Royal Plum */
+:root[data-theme="plum"] {
+  --tf-sapphire: #9d5bd2;
+  --tf-arctic: #e9d9f7;
+  --tf-lace: #fff1f7;
+  --tf-bubblegum: #ffc2d1;
+  --tf-ballet: #ff7597;
+  --tf-sage: #d7b2e8;
+  --tf-pistachio: #b67ed4;
+  --tf-spruce: #582873;
+  --tf-peacock: #24102f;
+  --tf-canvas: #f9f5fc;
+  --tf-surface-muted: #f0e6f8;
+  --tf-border-strong: #cfaee8;
+  --tf-muted: #846899;
+  --tf-muted-strong: #624778;
+  --tf-text-body: #3c1b52;
+}
+
+/* Theme 5: Ocean Cobalt */
+:root[data-theme="ocean"] {
+  --tf-sapphire: #3e92cc;
+  --tf-arctic: #cde8f6;
+  --tf-lace: #fff7df;
+  --tf-bubblegum: #ffd0ba;
+  --tf-ballet: #ff8a5b;
+  --tf-sage: #9bd1e5;
+  --tf-pistachio: #5ba4cf;
+  --tf-spruce: #1b4d89;
+  --tf-peacock: #0a2240;
+  --tf-canvas: #f2f8fc;
+  --tf-surface-muted: #e3f0f9;
+  --tf-border-strong: #9acbe8;
+  --tf-muted: #5e82a3;
+  --tf-muted-strong: #3d6285;
+  --tf-text-body: #143660;
+}
+
+/* Theme 6: Emerald Botanical */
+:root[data-theme="botanical"] {
+  --tf-sapphire: #52b788;
+  --tf-arctic: #d4efe0;
+  --tf-lace: #fbf5e6;
+  --tf-bubblegum: #f9c5b5;
+  --tf-ballet: #f4845f;
+  --tf-sage: #b7d69c;
+  --tf-pistachio: #87b568;
+  --tf-spruce: #255941;
+  --tf-peacock: #0f291e;
+  --tf-canvas: #f3faf6;
+  --tf-surface-muted: #e4f4eb;
+  --tf-border-strong: #a2d8bc;
+  --tf-muted: #5c8a73;
+  --tf-muted-strong: #3e6b54;
+  --tf-text-body: #1b4230;
 }
 
 @layer base {
@@ -50,34 +165,64 @@
     margin: 0;
     overflow-x: clip;
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f3f8f7;
-    color: #053229;
+    background-color: var(--tf-canvas);
+    color: var(--tf-peacock);
     color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 380ms cubic-bezier(0.22, 1, 0.36, 1), color 280ms ease;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    color: #053229;
+    color: var(--tf-peacock);
+  }
+}
+
+/* Smooth real-time theme transitions across cards, sidebars, badges, and buttons */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* View Transition API circular wipe animation when clicking a new theme */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-ripple 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-ripple {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 50%));
   }
 }
 
 .taskflow-canvas {
   background:
-    radial-gradient(circle at 0% 0%, rgba(188, 221, 220, 0.55) 0%, transparent 42%),
-    radial-gradient(circle at 100% 0%, rgba(255, 237, 209, 0.72) 0%, transparent 42%),
-    radial-gradient(circle at 90% 100%, rgba(253, 193, 180, 0.35) 0%, transparent 40%),
-    #f3f8f7;
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--tf-arctic) 60%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--tf-lace) 80%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 90% 100%, color-mix(in srgb, var(--tf-bubblegum) 40%, transparent) 0%, transparent 40%),
+    var(--tf-canvas);
 }
 
 .taskflow-auth-bg {
   background:
-    radial-gradient(circle at 12% 18%, rgba(114, 176, 171, 0.42) 0%, transparent 40%),
-    radial-gradient(circle at 88% 12%, rgba(254, 145, 121, 0.35) 0%, transparent 38%),
-    radial-gradient(circle at 82% 88%, rgba(207, 185, 126, 0.38) 0%, transparent 40%),
-    radial-gradient(circle at 18% 85%, rgba(255, 237, 209, 0.8) 0%, transparent 45%),
-    linear-gradient(135deg, #e7f3f2 0%, #fff6e8 50%, #fde9e3 100%);
+    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--tf-sapphire) 42%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--tf-ballet) 36%, transparent) 0%, transparent 38%),
+    radial-gradient(circle at 82% 88%, color-mix(in srgb, var(--tf-sage) 40%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 18% 85%, color-mix(in srgb, var(--tf-lace) 85%, transparent) 0%, transparent 45%),
+    linear-gradient(135deg, var(--tf-surface-muted) 0%, var(--tf-lace) 50%, var(--tf-bubblegum) 100%);
 }

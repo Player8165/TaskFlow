@@ -96,7 +96,7 @@ export default function SocialAuthButtons() {
             toast.error('Facebook login was cancelled.');
           }
         },
-        { scope: 'public_profile,email', auth_type: 'rerequest' }
+        { scope: 'public_profile,email' }
       );
     } catch (err) {
       console.error('Facebook login error:', err);

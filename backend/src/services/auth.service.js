@@ -114,7 +114,6 @@ export const loginWithGoogle = async (credential) => {
 
 export const loginWithFacebook = async (accessToken) => {
   let fbData;
-  let tokenScopes = [];
   try {
     // 1. Validate the token belongs to your Facebook App
     const appToken = `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`;
@@ -125,7 +124,6 @@ export const loginWithFacebook = async (accessToken) => {
     if (!debugRes.data?.data?.is_valid) {
       throw new Error('Invalid token');
     }
-    tokenScopes = debugRes.data.data.scopes || [];
 
     // 2. Fetch user profile from Facebook Graph API
     const profileRes = await axios.get('https://graph.facebook.com/me', {
@@ -142,31 +140,48 @@ export const loginWithFacebook = async (accessToken) => {
     throw new AppError('Invalid or expired Facebook access token.', 401);
   }
 
-  if (!fbData?.email) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('Facebook profile missing email:', {
-        scopes: tokenScopes,
-        returnedFields: Object.keys(fbData || {}),
-      });
-    }
-    throw new AppError(
-      'Facebook account did not return an email. Please ensure email permission is granted.',
-      400
-    );
+  if (!fbData?.id) {
+    throw new AppError('Facebook account did not return a user ID.', 400);
   }
 
-  let user = await User.findOne({ email: fbData.email.toLowerCase() });
+  const fbEmail = fbData.email ? fbData.email.toLowerCase() : null;
+  const fallbackEmail = `fb_${fbData.id}@noemail.facebook.local`;
+
+  // 1. Always match returning Facebook users by providerId (works even without email)
+  let user = await User.findOne({ authProvider: 'facebook', providerId: fbData.id });
+
+  // 2. Otherwise match an existing account by verified Facebook email
+  if (!user && fbEmail) {
+    user = await User.findOne({ email: fbEmail });
+  }
 
   if (!user) {
     const userCount = await User.countDocuments();
     user = await User.create({
-      name: fbData.name,
-      email: fbData.email.toLowerCase(),
+      name: fbData.name || 'Facebook User',
+      email: fbEmail || fallbackEmail,
       role: userCount === 0 ? 'Admin' : 'Member',
       authProvider: 'facebook',
       providerId: fbData.id,
       avatar: fbData.picture?.data?.url || '',
     });
+  } else {
+    let changed = false;
+    // Upgrade placeholder email automatically if Facebook later provides a real email
+    if (fbEmail && user.email.endsWith('@noemail.facebook.local')) {
+      const emailTaken = await User.exists({ email: fbEmail, _id: { $ne: user._id } });
+      if (!emailTaken) {
+        user.email = fbEmail;
+        changed = true;
+      }
+    }
+    if (!user.avatar && fbData.picture?.data?.url) {
+      user.avatar = fbData.picture.data.url;
+      changed = true;
+    }
+    if (changed) {
+      await user.save();
+    }
   }
 
   const token = signToken(user._id, user.role);

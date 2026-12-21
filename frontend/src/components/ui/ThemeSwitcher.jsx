@@ -139,7 +139,7 @@ export default function ThemeSwitcher({ placement = 'down', compact = false }) {
       {open && (
         <div
           onMouseLeave={handleLeaveList}
-          className={`absolute z-50 w-60 rounded-2xl border border-arctic bg-white/95 p-2 shadow-2xl backdrop-blur-md transition-all ${
+          className={`absolute z-50 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-arctic bg-white/95 p-2 shadow-2xl backdrop-blur-md transition-all ${
             placement === 'up' ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'
           }`}
         >

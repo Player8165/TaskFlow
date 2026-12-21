@@ -245,10 +245,23 @@ export default function ProjectDetailsPage() {
             <p className="mt-2 text-sm text-slate-600">
               {project.description || 'No description provided.'}
             </p>
-            <p className="mt-3 text-xs text-slate-500">
-              Owner: <span className="font-medium text-slate-700">{project.owner?.name}</span>
-              {project.dueDate && ` • Due ${new Date(project.dueDate).toLocaleDateString()}`}
-            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+              <span>
+                Owner: <span className="font-medium text-slate-700">{project.owner?.name}</span>
+              </span>
+              <span>
+                Start:{' '}
+                <span className="font-medium text-slate-700">
+                  {project.startDate ? new Date(project.startDate).toLocaleDateString() : '—'}
+                </span>
+              </span>
+              <span>
+                Due:{' '}
+                <span className="font-medium text-slate-700">
+                  {project.dueDate ? new Date(project.dueDate).toLocaleDateString() : '—'}
+                </span>
+              </span>
+            </div>
           </div>
           <Button onClick={() => setTaskModalOpen(true)}>
             <Plus className="h-4 w-4" /> Add Task

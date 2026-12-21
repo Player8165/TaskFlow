@@ -100,9 +100,9 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Vibrant Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-peacock via-spruce to-sapphire p-6 text-lace shadow-md sm:p-7">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-peacock via-spruce to-sapphire p-5 text-lace shadow-md sm:px-6 sm:py-5">
         <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-ballet/30 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-14 left-1/3 h-40 w-40 rounded-full bg-lace/25 blur-2xl" />
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -132,30 +132,30 @@ export default function DashboardPage() {
         {statCards.map(({ label, value, icon: Icon, accent, iconStyle, border }) => (
           <div
             key={label}
-            className={`relative overflow-hidden rounded-2xl border ${border} bg-white/95 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md`}
+            className={`relative overflow-hidden rounded-2xl border ${border} bg-white/95 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md`}
           >
             <div className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${accent}`} />
             <div className="flex items-center justify-between gap-2 pt-1">
               <span className="text-sm font-semibold text-spruce">{label}</span>
-              <span className={`rounded-xl p-2.5 ${iconStyle}`}>
+              <span className={`rounded-xl p-2 ${iconStyle}`}>
                 <Icon className="h-5 w-5" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-peacock">{value}</p>
+            <p className="mt-2 text-2xl font-extrabold text-peacock sm:text-3xl">{value}</p>
           </div>
         ))}
       </div>
 
       {/* Status & Priority Breakdowns */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-arctic bg-white/95 p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-arctic bg-white/95 p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-peacock">Tasks by Status</h2>
             <span className="rounded-full bg-arctic/60 px-2.5 py-0.5 text-xs font-semibold text-spruce">
               Distribution
             </span>
           </div>
-          <div className="space-y-3.5">
+          <div className="space-y-2.5">
             {STATUS_KEYS.map((status) => {
               const count = countsByStatus[status] || 0;
               const pct = count === 0 ? 0 : Math.max(6, Math.round((count / totalStatusCount) * 100));
@@ -177,14 +177,14 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-arctic bg-white/95 p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="rounded-2xl border border-arctic bg-white/95 p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-peacock">Tasks by Priority</h2>
             <span className="rounded-full bg-lace px-2.5 py-0.5 text-xs font-semibold text-peacock ring-1 ring-sage/50">
               Urgency
             </span>
           </div>
-          <div className="space-y-3.5">
+          <div className="space-y-2.5">
             {PRIORITY_KEYS.map((priority) => {
               const count = countsByPriority[priority] || 0;
               const pct = count === 0 ? 0 : Math.max(6, Math.round((count / totalPriorityCount) * 100));
@@ -208,8 +208,8 @@ export default function DashboardPage() {
       </div>
 
       {/* Upcoming Due Tasks */}
-      <div className="rounded-2xl border border-arctic bg-white/95 p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="rounded-2xl border border-arctic bg-white/95 p-5 shadow-sm">
+        <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-bubblegum/70 text-peacock">
               <Calendar className="h-4 w-4" />
@@ -258,8 +258,8 @@ export default function DashboardPage() {
 
       {/* Team Summary (Admin / Manager only) */}
       {teamSummary && (
-        <div className="rounded-2xl border border-arctic bg-white/95 p-6 shadow-sm">
-          <h2 className="mb-4 text-base font-bold text-peacock">Team Workload Summary</h2>
+        <div className="rounded-2xl border border-arctic bg-white/95 p-5 shadow-sm">
+          <h2 className="mb-3 text-base font-bold text-peacock">Team Workload Summary</h2>
           {teamSummary.length === 0 ? (
             <p className="text-sm text-spruce">No assigned team tasks yet.</p>
           ) : (

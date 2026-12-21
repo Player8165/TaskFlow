@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Search, Trash2, Edit, Users } from 'lucide-react';
+import { Plus, Search, Trash2, Edit, Users, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { getCached, setCached, invalidatePrefix } from '../utils/cache';
@@ -39,6 +39,7 @@ export default function ProjectsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+  const [membersModalProject, setMembersModalProject] = useState(null);
   const [allUsers, setAllUsers] = useState([]);
   const [selectedMembers, setSelectedMembers] = useState([]);
 
@@ -248,13 +249,53 @@ export default function ProjectsPage() {
                     <p className="mt-2 line-clamp-2 text-sm text-slate-600">
                       {project.description || 'No description provided.'}
                     </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-spruce">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5 text-sapphire" />
+                        Start:{' '}
+                        <strong className="text-peacock">
+                          {project.startDate
+                            ? new Date(project.startDate).toLocaleDateString()
+                            : '—'}
+                        </strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5 text-ballet" />
+                        Due:{' '}
+                        <strong className="text-peacock">
+                          {project.dueDate
+                            ? new Date(project.dueDate).toLocaleDateString()
+                            : '—'}
+                        </strong>
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
-                      {project.members?.length || 0} members
-                    </span>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                    <button
+                      type="button"
+                      onClick={() => setMembersModalProject(project)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left transition hover:bg-arctic/40 hover:text-peacock"
+                      title="View project members"
+                    >
+                      <span className="flex items-center -space-x-1.5">
+                        {(project.members || []).slice(0, 4).map((m) => (
+                          <Avatar
+                            key={m._id}
+                            src={m.avatar}
+                            name={m.name}
+                            size="xs"
+                            previewable={false}
+                            className="ring-white"
+                          />
+                        ))}
+                      </span>
+                      <span className="flex items-center gap-1 font-medium text-spruce">
+                        <Users className="h-3.5 w-3.5" />
+                        {project.members?.length || 0}{' '}
+                        {(project.members?.length || 0) === 1 ? 'member' : 'members'}
+                      </span>
+                    </button>
                     <div className="flex items-center gap-2">
                       {isOwnerOrAdmin && (
                         <>
@@ -385,6 +426,42 @@ export default function ProjectsPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* View Project Members Modal (visible to Admin, Manager & Member) */}
+      <Modal
+        isOpen={Boolean(membersModalProject)}
+        onClose={() => setMembersModalProject(null)}
+        title={
+          membersModalProject
+            ? `${membersModalProject.name} — Members (${membersModalProject.members?.length || 0})`
+            : 'Project Members'
+        }
+      >
+        <ul className="divide-y divide-arctic/60">
+          {(membersModalProject?.members || []).map((member) => {
+            const isOwner = membersModalProject?.owner?._id === member._id;
+            return (
+              <li key={member._id} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Avatar src={member.avatar} name={member.name} size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-peacock">
+                      {member.name}
+                      {isOwner && (
+                        <span className="ml-1.5 rounded bg-lace px-1.5 py-0.5 text-[10px] font-bold text-peacock">
+                          Owner
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-spruce">{member.email}</p>
+                  </div>
+                </div>
+                <Badge label={member.role} />
+              </li>
+            );
+          })}
+        </ul>
       </Modal>
     </div>
   );

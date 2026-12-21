@@ -3,6 +3,7 @@ import api from '../../api/axios';
 import { clearCache } from '../../utils/cache';
 
 const USER_CACHE_KEY = 'taskflow_user_cache';
+const TAB_TOKEN_KEY = 'taskflow_tab_token';
 
 const readCachedUser = () => {
   try {
@@ -13,12 +14,14 @@ const readCachedUser = () => {
   }
 };
 
-const writeCachedUser = (user) => {
+const writeCachedSession = (user, token) => {
   try {
     if (user) {
       sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+      if (token) sessionStorage.setItem(TAB_TOKEN_KEY, token);
     } else {
       sessionStorage.removeItem(USER_CACHE_KEY);
+      sessionStorage.removeItem(TAB_TOKEN_KEY);
     }
   } catch {
     // Ignore storage errors
@@ -28,6 +31,9 @@ const writeCachedUser = (user) => {
 export const fetchCurrentUser = createAsyncThunk('auth/me', async (_, { rejectWithValue }) => {
   try {
     const { data } = await api.get('/auth/me');
+    if (data.data.token) {
+      sessionStorage.setItem(TAB_TOKEN_KEY, data.data.token);
+    }
     return data.data.user;
   } catch (err) {
     return rejectWithValue(err);
@@ -37,6 +43,7 @@ export const fetchCurrentUser = createAsyncThunk('auth/me', async (_, { rejectWi
 export const registerUser = createAsyncThunk('auth/register', async (payload, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/register', payload);
+    writeCachedSession(data.data.user, data.data.token);
     return data.data.user;
   } catch (err) {
     return rejectWithValue(err);
@@ -46,6 +53,7 @@ export const registerUser = createAsyncThunk('auth/register', async (payload, { 
 export const loginUser = createAsyncThunk('auth/login', async (payload, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/login', payload);
+    writeCachedSession(data.data.user, data.data.token);
     return data.data.user;
   } catch (err) {
     return rejectWithValue(err);
@@ -55,6 +63,7 @@ export const loginUser = createAsyncThunk('auth/login', async (payload, { reject
 export const googleLogin = createAsyncThunk('auth/google', async (credential, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/google', { credential });
+    writeCachedSession(data.data.user, data.data.token);
     return data.data.user;
   } catch (err) {
     return rejectWithValue(err);
@@ -67,6 +76,7 @@ export const facebookLogin = createAsyncThunk(
     try {
       const body = typeof payload === 'string' ? { accessToken: payload } : payload;
       const { data } = await api.post('/auth/facebook', body);
+      writeCachedSession(data.data.user, data.data.token);
       return data.data.user;
     } catch (err) {
       return rejectWithValue(err);
@@ -114,7 +124,7 @@ const authSlice = createSlice({
       state.loading = false;
       state.user = action.payload;
       state.initialized = true;
-      writeCachedUser(action.payload);
+      writeCachedSession(action.payload);
     };
     const handleAuthError = (state, action) => {
       state.loading = false;
@@ -132,7 +142,7 @@ const authSlice = createSlice({
         // Clear stale cached user only if backend explicitly rejected session (401)
         if (action.payload?.status === 401) {
           state.user = null;
-          writeCachedUser(null);
+          writeCachedSession(null);
         }
       })
       .addCase(registerUser.pending, handleAuthPending)
@@ -149,11 +159,11 @@ const authSlice = createSlice({
       .addCase(facebookLogin.rejected, handleAuthError)
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.user = action.payload;
-        writeCachedUser(action.payload);
+        writeCachedSession(action.payload);
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
-        writeCachedUser(null);
+        writeCachedSession(null);
         clearCache();
       });
   },

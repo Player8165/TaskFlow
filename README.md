@@ -1,6 +1,6 @@
 # TaskFlow — MERN Stack Todo & Team Project Management System
 
-TaskFlow is a production-style **MERN Stack Todo & Team Project Management System** built with **React.js, Node.js, Express.js, and MongoDB/Mongoose**. Designed to go beyond a basic CRUD demo, it features Email/Password, Google, and Facebook authentication, backend-enforced Role-Based Access Control (RBAC), project and task lifecycle management, server-side search/filter/sort/pagination, task comments, immutable activity history, and real-time dashboard aggregations.
+TaskFlow is a production-style **MERN Stack Todo & Team Project Management System** built with **React.js, Node.js, Express.js, and MongoDB/Mongoose**. Designed to go beyond a basic CRUD demo, it features Email/Password, Google, and Facebook OAuth authentication, per-tab multi-session support, backend-enforced Role-Based Access Control (RBAC), project and task lifecycle management, drag-and-drop Kanban boards with optimistic UI rollback, server-side search/filter/sort/pagination, task comments, immutable project & task activity history, 6 live-preview themes, and live dashboard aggregations.
 
 ---
 
@@ -15,44 +15,50 @@ TaskFlow is a production-style **MERN Stack Todo & Team Project Management Syste
 7. [Prerequisites](#prerequisites)
 8. [OAuth Provider Setup (Google & Facebook)](#oauth-provider-setup-google--facebook)
 9. [Local Installation & Setup](#local-installation--setup)
-10. [API Reference](#api-reference)
-11. [Business Rules & Validation](#business-rules--validation)
-12. [Security Highlights](#security-highlights)
-13. [Troubleshooting](#troubleshooting)
-14. [Future Enhancements](#future-enhancements)
+10. [Deploying to Vercel (Services Mode)](#deploying-to-vercel-services-mode)
+11. [Testing](#testing)
+12. [API Reference](#api-reference)
+13. [Business Rules & Validation](#business-rules--validation)
+14. [Security Highlights](#security-highlights)
+15. [Troubleshooting](#troubleshooting)
 
 ---
 
 ## Key Features
 
-### Authentication & User Management
+### Authentication & Multi-Session Support
 * **Email & Password Auth:** Secure registration and login with `bcryptjs` password hashing (12 salt rounds).
-* **Social Login (OAuth 2.0):** Working **Continue with Google** (verified server-side via `google-auth-library`) and **Continue with Facebook** (verified server-side via Facebook Graph API `debug_token` and `/me`).
-* **JWT & Cookie Security:** Stateless JWT authentication stored in `httpOnly` cookies (with `Authorization: Bearer <token>` header fallback for API clients).
+* **Social Login (OAuth 2.0):** Working **Continue with Google** (verified server-side via `google-auth-library`) and **Continue with Facebook** (full-page OAuth 2.0 redirect code exchange verified server-side via Meta Graph API `debug_token` and `/me`, with graceful fallback when `email` is omitted).
+* **Multi-Tab Parallel Sessions:** Combines `HttpOnly` JWT cookies with per-tab `sessionStorage` Bearer tokens (`Authorization: Bearer <token>`) so you can test **Admin**, **Manager**, and **Member** accounts simultaneously in 3 separate tabs of the same browser, surviving refreshes.
 * **Role System:** Supports `Admin`, `Manager`, and `Member` roles enforced strictly on the backend. The first registered user is automatically promoted to `Admin`; subsequent users default to `Member`.
-* **Profile Management:** Users can update their name, avatar URL, and password (for local accounts).
+* **Profile & Avatars:** Users can update their name, avatar URL (with live preview and clickable full-size lightbox modal), and password (for local accounts). Circular avatars with initials fallback render across the sidebar, profile, team list, project cards, and comments.
+* **Public Legal Pages:** Dedicated `/privacy-policy`, `/terms-of-service`, and `/data-deletion` pages tailored for Meta & Google OAuth verification.
 
 ### Project Management
 * Full CRUD operations for projects (`name`, `description`, `owner`, `members`, `status`, `startDate`, `dueDate`).
 * Project statuses: `Active`, `On Hold`, `Completed`, `Archived`.
-* Managers and Admins can add or remove project members; removing a member automatically unassigns their open tasks in that project.
-* **Safe Project Deletion:** Deleting a project cleanly cascades to remove all associated tasks, comments, and activity logs to prevent orphaned records.
+* Managers and Admins can add/remove members from both the Create/Edit Project modal and Project Details; all roles (Admin, Manager, Member) can inspect project members via the card avatar strip and Members modal.
+* Removing a member automatically unassigns their open tasks in that project.
+* **Safe Project Deletion:** Deleting a project cleanly cascades to remove all associated tasks, comments, and activity logs.
 
-### Todo / Task Management
+### Todo / Task Management & Kanban
 * Full CRUD + dedicated status transition endpoint (`PATCH /api/tasks/:id/status`).
 * Task statuses: `Todo`, `In Progress`, `Review`, `Completed`, `Cancelled`.
 * Priorities: `Low`, `Medium`, `High`, `Critical`.
-* **Server-Side Querying:** Search (title, description, labels), filter (project, status, priority, assignee, `mine=true`), sort (`dueDate`, `createdAt`, `priority`, `status`, `title`), and paginate.
-* **Domain Rules:** Prevents assigning tasks to non-project members and blocks marking tasks `Completed` if required validation/business rules fail.
+* **List & Drag-and-Drop Kanban Views:** Available on both **Project Details** and **My Tasks**, featuring optimistic UI updates with automatic rollback on API failure.
+* **My Tasks Controls:** Quick filter pills (`All`, `Open`, `Overdue`, `Completed`), project/status/priority filters, search, sorting, inline status & priority dropdowns, and Add/Edit/Delete task modals.
+* **Domain Rules:** Prevents assigning tasks to non-project members and blocks marking tasks `Completed` if completion rules fail.
 
 ### Comments & Immutable Activity History
 * Users can comment on any task within projects they can access.
 * Automatically records `TASK_CREATED`, `TASK_ASSIGNED`, `STATUS_CHANGED`, `PRIORITY_CHANGED`, `TASK_UPDATED`, and `COMMENT_ADDED` with actor, metadata, and timestamp.
+* **Task & Project Activity Views:** View per-task activity on Task Details or filterable project-wide activity (`GET /api/projects/:id/activity`) inside Project Details.
 * Activity history is **read-only**—protected against direct modification at both the API and Mongoose schema levels.
 
-### Dashboard & Responsive Frontend
-* **Live Aggregations:** Total Projects, Active Projects, My Open Tasks, Overdue Tasks, counts by status and priority, upcoming deadlines (next 7 days), and a **Team Workload Summary** table for Managers/Admins.
-* **Modern UI/UX:** Built with React + Tailwind CSS, reusable UI primitives (`Button`, `Input`, `Badge`, `Modal`, `StateViews`), React Hook Form + Zod field-level validation, loading/empty/error states, 404 page, and a global React Error Boundary.
+### Dashboard, Themes & Responsive UI
+* **Live Aggregations:** Total Projects, Active Projects, My Open Tasks, Overdue Tasks, visual progress bars by status and priority, upcoming deadlines (next 7 days), and a **Team Workload Summary** table for Managers/Admins.
+* **6 Dynamic Themes:** Switch between **Peacock Spruce**, **Midnight Indigo**, **Sunset Terracotta**, **Royal Plum**, **Ocean Cobalt**, and **Emerald Botanical** with live hover preview and animated transitions.
+* **Performance:** Route-level code splitting (`React.lazy`), vendor chunking, in-memory SWR caching with background revalidation, and idle chunk/data prefetching.
 
 ---
 
@@ -61,18 +67,17 @@ TaskFlow is a production-style **MERN Stack Todo & Team Project Management Syste
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 19 (Vite), React Router v7, Redux Toolkit, Axios, React Hook Form, Zod, Tailwind CSS v4, `@react-oauth/google`, Lucide React, React Hot Toast |
-| **Backend** | Node.js (ES Modules), Express.js, MongoDB, Mongoose, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Zod, `google-auth-library`, Helmet, CORS, Cookie Parser, Morgan |
+| **Backend** | Node.js (ES Modules), Express 5, MongoDB, Mongoose 9, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Zod, `google-auth-library`, Helmet, CORS, Cookie Parser, Morgan |
+| **Deployment** | Vercel Services (single project with `backend` Express service + `frontend` Vite service) & MongoDB Atlas |
 
 ---
 
 ## System Architecture
 
-The backend follows a clean, layered architecture to separate HTTP transport concerns from business logic and database operations:
-
 ```text
-Client (React + Redux + Axios)
+Client (React + Redux + Axios + SWR Cache)
         │
-        ▼  (REST API + httpOnly JWT Cookie)
+        ▼  (REST API: /api/* + Bearer Token / HttpOnly JWT Cookie)
 Express Routes (auth, projects, tasks, users, dashboard)
         │
         ▼  (authenticate -> authorize -> validate)
@@ -85,99 +90,51 @@ Services (Business rules, RBAC checks, Activity logging, Aggregations)
 Mongoose Models (Schemas, Hooks, Indexes) ──► MongoDB
 ```
 
-All errors—including Mongoose `CastError`, duplicate keys (`11000`), validation errors, JWT errors, and Zod schema failures—flow into a **centralized error-handling middleware** that returns a consistent JSON payload and strips stack traces in production:
-
-```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "errors": [
-    { "field": "email", "message": "Valid email is required" }
-  ]
-}
-```
+All errors—including Mongoose `CastError`, duplicate keys (`11000`), validation errors, JWT errors, and Zod schema failures—flow into a **centralized error-handling middleware** that strips stack traces in production.
 
 ---
 
 ## Folder Structure
 
 ```text
-mern-project-manager/
+mern-stack/
 ├── backend/
 │   ├── src/
-│   │   ├── config/
-│   │   │   └── db.js                    # MongoDB connection
-│   │   ├── models/
-│   │   │   ├── User.js                  # User schema + bcrypt pre-save hook
-│   │   │   ├── Project.js               # Project schema + owner-in-members hook
-│   │   │   ├── Task.js                  # Task schema + search/filter indexes
-│   │   │   ├── Comment.js               # Task comments schema
-│   │   │   └── ActivityLog.js           # Immutable audit trail schema
-│   │   ├── middlewares/
-│   │   │   ├── auth.middleware.js       # JWT verification (cookie/header)
-│   │   │   ├── role.middleware.js       # RBAC authorization guard
-│   │   │   ├── validate.middleware.js   # Zod validation (body, params, query)
-│   │   │   └── error.middleware.js      # Centralized error handler
-│   │   ├── validators/
-│   │   │   ├── auth.validator.js
-│   │   │   ├── project.validator.js
-│   │   │   └── task.validator.js
-│   │   ├── services/
-│   │   │   ├── auth.service.js          # Local, Google, Facebook auth logic
-│   │   │   ├── project.service.js       # Project CRUD, member mgmt, safe delete
-│   │   │   ├── task.service.js          # Task CRUD, pagination, business rules
-│   │   │   ├── activity.service.js      # Internal activity logger
-│   │   │   └── dashboard.service.js     # MongoDB aggregation pipelines
-│   │   ├── controllers/
-│   │   │   ├── auth.controller.js
-│   │   │   ├── project.controller.js
-│   │   │   ├── task.controller.js
-│   │   │   ├── user.controller.js
-│   │   │   └── dashboard.controller.js
-│   │   ├── routes/
-│   │   │   ├── index.js                 # Route aggregator
-│   │   │   ├── auth.routes.js
-│   │   │   ├── project.routes.js
-│   │   │   ├── task.routes.js
-│   │   │   ├── user.routes.js
-│   │   │   └── dashboard.routes.js
-│   │   ├── utils/
-│   │   │   ├── AppError.js
-│   │   │   ├── asyncHandler.js
-│   │   │   └── jwt.js
-│   │   ├── app.js
-│   │   └── server.js
+│   │   ├── config/db.js                 # Cached MongoDB connection (serverless-safe)
+│   │   ├── models/                      # User, Project, Task, Comment, ActivityLog
+│   │   ├── middlewares/                 # auth, role, validate (Zod), errorHandler
+│   │   ├── validators/                  # auth, project, task Zod schemas
+│   │   ├── services/                    # auth, project, task, activity, dashboard
+│   │   ├── controllers/                 # auth, project, task, user, dashboard
+│   │   ├── routes/                      # Express route aggregator & module routes
+│   │   ├── utils/                       # AppError, asyncHandler, jwt
+│   │   ├── app.js                       # Express app + CORS/Helmet/DB middleware
+│   │   └── server.js                    # Local server entrypoint
+│   ├── tests/api.test.js                # Node test runner suite (npm test)
 │   ├── .env.example
 │   └── package.json
 ├── frontend/
+│   ├── public/favicon.svg
 │   ├── src/
-│   │   ├── api/
-│   │   │   └── axios.js                 # Axios instance (withCredentials: true)
-│   │   ├── app/
-│   │   │   └── store.js                 # Redux Toolkit store
-│   │   ├── features/
-│   │   │   └── auth/authSlice.js        # Auth state & async thunks
+│   │   ├── api/axios.js                 # Axios instance + per-tab Bearer interceptor
+│   │   ├── app/store.js                 # Redux Toolkit store
+│   │   ├── features/auth/authSlice.js   # Auth thunks + per-tab sessionStorage state
+│   │   ├── utils/cache.js               # In-memory SWR cache utility
 │   │   ├── components/
-│   │   │   ├── ui/                      # Button, Input, Badge, Modal, StateViews
-│   │   │   ├── layout/                  # AppLayout, ProtectedRoute, RoleGuard, ErrorBoundary
-│   │   │   └── auth/                    # SocialAuthButtons (Google & Facebook)
-│   │   ├── pages/
-│   │   │   ├── LoginPage.jsx
-│   │   │   ├── RegisterPage.jsx
-│   │   │   ├── DashboardPage.jsx
-│   │   │   ├── ProjectsPage.jsx
-│   │   │   ├── ProjectDetailsPage.jsx
-│   │   │   ├── MyTasksPage.jsx
-│   │   │   ├── TaskDetailsPage.jsx
-│   │   │   ├── TeamPage.jsx
-│   │   │   ├── ProfilePage.jsx
-│   │   │   └── NotFoundPage.jsx
+│   │   │   ├── ui/                      # Avatar, Badge, Button, Input, Modal, StateViews, ThemeSwitcher
+│   │   │   ├── layout/                  # AppLayout, LegalLayout, ProtectedRoute, RoleGuard, ErrorBoundary
+│   │   │   └── auth/                    # SocialAuthButtons (Google & Facebook OAuth)
+│   │   ├── pages/                       # Login, Register, Dashboard, Projects, ProjectDetails,
+│   │   │                                # MyTasks, TaskDetails, Team, Profile, Legal & 404 pages
 │   │   ├── App.jsx
 │   │   ├── main.jsx
-│   │   └── index.css
+│   │   └── index.css                    # Tailwind v4 @theme inline + 6 color themes
 │   ├── .env.example
-│   ├── vite.config.js
+│   ├── vite.config.js                   # Dev /api proxy + manualChunks
 │   └── package.json
+├── .gitignore
+├── package.json
+├── vercel.json                          # Vercel Services config (frontend + backend)
 └── README.md
 ```
 
@@ -200,12 +157,13 @@ mern-project-manager/
 | View all workspace projects & tasks | ✅ | ❌ (Own/Member only) | ❌ (Member only) |
 | Create / Edit / Delete projects | ✅ | ✅ (Own projects) | ❌ |
 | Add / Remove project members | ✅ | ✅ (Own projects) | ❌ |
+| View project members & project activity | ✅ | ✅ (Accessible) | ✅ (Accessible) |
 | Create tasks in accessible projects | ✅ | ✅ | ✅ |
 | Reassign tasks to other project members | ✅ | ✅ | ❌ |
 | Update tasks | ✅ | ✅ | ✅ (Assigned/Created only) |
 | Delete tasks | ✅ | ✅ | ✅ (Created by self only) |
 | View Team Members & Dashboard Team Summary | ✅ | ✅ | ❌ |
-| Promote / Demote user roles | ✅ | ❌ | ❌ |
+| Add team members & update user roles | ✅ | ❌ | ❌ |
 
 ---
 
@@ -223,33 +181,30 @@ mern-project-manager/
 ### Google OAuth 2.0
 1. Go to [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → Credentials**.
 2. Create an **OAuth 2.0 Client ID** (Application type: **Web application**).
-3. Add `http://localhost:5173` under **Authorized JavaScript origins**.
-4. Copy the **Client ID** into both `backend/.env` (`GOOGLE_CLIENT_ID`) and `frontend/.env` (`VITE_GOOGLE_CLIENT_ID`).
+3. Add `http://localhost:5173` and your Vercel URL (`https://<your-app>.vercel.app`) under **Authorized JavaScript origins**.
+4. Set `GOOGLE_CLIENT_ID` in `backend/.env` and `VITE_GOOGLE_CLIENT_ID` in `frontend/.env`.
 
-### Facebook Login
-1. Go to [Meta for Developers](https://developers.facebook.com/) → **My Apps → Create App** (Consumer / Authenticate and request data).
-2. Add the **Facebook Login** product and enable **Login with the JavaScript SDK**.
-3. Add `http://localhost:5173` to **Allowed Domains for the JavaScript SDK**.
-4. Copy the **App ID** and **App Secret** into `backend/.env` (`FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`) and the **App ID** into `frontend/.env` (`VITE_FACEBOOK_APP_ID`).
+### Facebook Login (OAuth 2.0 Redirect Flow)
+1. Go to [Meta for Developers](https://developers.facebook.com/) → **My Apps → Create App**.
+2. Add the **Facebook Login** product and enable **Client OAuth Login** and **Web OAuth Login**.
+3. Under **Facebook Login → Settings → Valid OAuth Redirect URIs**, add:
+   * `http://localhost:5173/login`
+   * `https://<your-app>.vercel.app/login`
+4. Under **App Settings → Basic**, configure **App Domains**, **Privacy Policy URL** (`/privacy-policy`), **Terms of Service URL** (`/terms-of-service`), and **User Data Deletion URL** (`/data-deletion`).
+5. Set `FACEBOOK_APP_ID` & `FACEBOOK_APP_SECRET` in `backend/.env` and `VITE_FACEBOOK_APP_ID` in `frontend/.env`.
 
 ---
 
 ## Local Installation & Setup
 
-### 1. Clone the Repository
+### 1. Clone & Install
 ```bash
 git clone <your-repo-url>
-cd mern-project-manager
+cd "MERN STACK"
+npm run install:all
 ```
 
-### 2. Backend Setup
-```bash
-cd backend
-npm install
-cp .env.example .env
-```
-
-Edit `backend/.env`:
+### 2. Backend Environment (`backend/.env`)
 ```env
 NODE_ENV=development
 PORT=5000
@@ -266,30 +221,55 @@ FACEBOOK_APP_SECRET=your_facebook_app_secret
 
 Start the backend server:
 ```bash
+cd backend
 npm run dev
 ```
-Verify it is running at `http://localhost:5000/api/health`.
+Verify health at `http://localhost:5000/api/health`.
 
-### 3. Frontend Setup
-Open a new terminal:
-```bash
-cd frontend
-npm install
-cp .env.example .env
-```
-
-Edit `frontend/.env`:
+### 3. Frontend Environment (`frontend/.env`)
 ```env
-VITE_API_URL=http://localhost:5000/api
 VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
 VITE_FACEBOOK_APP_ID=your_facebook_app_id
 ```
 
-Start the frontend dev server:
+Start the frontend dev server (Vite automatically proxies `/api` to `http://localhost:5000`):
 ```bash
+cd frontend
 npm run dev
 ```
-Open `http://localhost:5173` in your browser. Register your first account—it will automatically be assigned the **Admin** role.
+Open `http://localhost:5173`. Register your first account—it is automatically assigned the **Admin** role.
+
+---
+
+## Deploying to Vercel (Services Mode)
+
+The root [vercel.json](vercel.json) configures **Vercel Services** with both `backend` (`express`, entrypoint `src/app.js`) and `frontend` (`vite`, `dist` with SPA fallback rewrites) on the same domain.
+
+1. Import the repository root in Vercel (leave **Root Directory** blank).
+2. Set the following in **Vercel → Project Settings → Environment Variables**:
+   * `NODE_ENV=production`
+   * `MONGO_URI=<MongoDB Atlas SRV string with 0.0.0.0/0 network access>`
+   * `JWT_SECRET=<long random hex secret>`
+   * `JWT_EXPIRES_IN=7d`
+   * `CLIENT_URL=https://<your-app>.vercel.app`
+   * `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`
+   * `VITE_GOOGLE_CLIENT_ID`, `VITE_FACEBOOK_APP_ID`
+3. Deploy (or run `vercel dev` locally to test both services together).
+
+---
+
+## Testing
+
+Run backend unit & integration tests (Node built-in test runner):
+```bash
+cd backend
+npm test
+```
+
+Build and verify the frontend bundle:
+```bash
+npm run build --prefix frontend
+```
 
 ---
 
@@ -305,11 +285,12 @@ All responses follow a consistent JSON envelope:
 | `POST` | `/api/auth/register` | Public | Register a new user with email & password |
 | `POST` | `/api/auth/login` | Public | Authenticate with email & password |
 | `POST` | `/api/auth/google` | Public | Verify Google ID token (`{ credential }`) and sign in |
-| `POST` | `/api/auth/facebook` | Public | Verify Facebook access token (`{ accessToken }`) and sign in |
+| `POST` | `/api/auth/facebook` | Public | Exchange OAuth `code` (`{ code, redirectUri }`) or verify `accessToken` |
 | `GET` | `/api/auth/me` | Private | Fetch currently authenticated user profile |
 | `PUT` | `/api/auth/profile` | Private | Update name, avatar, or password |
 | `POST` | `/api/auth/logout` | Private | Clear `httpOnly` auth cookie |
 | `GET` | `/api/users` | Admin, Manager | List workspace users (supports `?search=&role=`) |
+| `POST` | `/api/users` | Admin | Create/invite a team member (`name`, `email`, `role`) |
 | `PATCH` | `/api/users/:id/role` | Admin | Update a user's role (`Admin`, `Manager`, `Member`) |
 
 ### Projects
@@ -318,7 +299,8 @@ All responses follow a consistent JSON envelope:
 | `POST` | `/api/projects` | Admin, Manager | Create a new project |
 | `GET` | `/api/projects` | Private | List accessible projects (`?search=&status=&page=1&limit=10`) |
 | `GET` | `/api/projects/:id` | Private | Get project details and members |
-| `PUT` | `/api/projects/:id` | Admin, Manager | Update project fields |
+| `GET` | `/api/projects/:id/activity` | Private | Get project-wide immutable activity feed (`?action=&limit=`) |
+| `PUT` | `/api/projects/:id` | Admin, Manager | Update project fields and members |
 | `DELETE` | `/api/projects/:id` | Admin, Manager | Delete project and safely cascade-delete tasks, comments & activity |
 | `POST` | `/api/projects/:id/members` | Admin, Manager | Add a member (`{ userId }`) |
 | `DELETE` | `/api/projects/:id/members/:userId` | Admin, Manager | Remove a member and unassign their open tasks |
@@ -334,12 +316,13 @@ All responses follow a consistent JSON envelope:
 | `DELETE` | `/api/tasks/:id` | Private | Delete task (Admin, Manager, or creator) |
 | `POST` | `/api/tasks/:id/comments` | Private | Add a comment to an accessible task |
 | `GET` | `/api/tasks/:id/comments` | Private | Fetch task comments |
-| `GET` | `/api/tasks/:id/activity` | Private | Fetch read-only activity history |
+| `GET` | `/api/tasks/:id/activity` | Private | Fetch read-only task activity history |
 
-### Dashboard
+### Dashboard & Health
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/dashboard` | Private | Returns KPI cards, status/priority counts, upcoming due tasks, and team workload (Admin/Manager) |
+| `GET` | `/api/health` | Public | Returns service & MongoDB connection state |
 
 ---
 
@@ -358,8 +341,8 @@ All responses follow a consistent JSON envelope:
 ## Security Highlights
 
 * **Password Hashing:** `bcryptjs` with 12 salt rounds; password hashes are never serialized in API responses.
-* **XSS & CSRF Mitigation:** JWTs are stored in `httpOnly`, `sameSite` cookies rather than `localStorage`.
-* **HTTP Hardening:** `helmet` sets secure HTTP headers; `cors` restricts origins to `CLIENT_URL` with `credentials: true`.
+* **XSS & CSRF Mitigation:** JWTs are stored in `httpOnly`, `sameSite` cookies (with per-tab `sessionStorage` Bearer tokens for multi-tab testing rather than `localStorage`).
+* **HTTP Hardening:** `helmet` (with `same-origin-allow-popups` for Google OAuth) and dynamic `cors` origin allowlisting.
 * **Strict Input Validation:** Every route validates `body`, `params`, and `query` via Zod before hitting controllers.
 * **No Information Leakage:** Production error responses never expose stack traces or internal secrets.
 
@@ -369,15 +352,5 @@ All responses follow a consistent JSON envelope:
 
 * **`PathError: Missing parameter name at index 1: *` (Express 5):** Use `app.use((req, res, next) => ...)` instead of `app.all('*', ...)` for the 404 handler in `backend/src/app.js`.
 * **`Cannot set property query` (Express 5):** In `validate.middleware.js`, use `Object.defineProperty(req, 'query', { value: result.data.query, writable: true, configurable: true, enumerable: true })`.
-* **`Missing script: "dev"` in frontend:** Ensure `frontend/package.json` has `"type": "module"` and `"scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" }`.
-* **CORS / Cookie not sent:** Verify `CLIENT_URL` in `backend/.env` matches your frontend URL (`http://localhost:5173`) without a trailing slash, and `withCredentials: true` is enabled in `frontend/src/api/axios.js`.
-
----
-
-## Future Enhancements
-
-* Refresh-token rotation flow with token revocation.
-* Real-time task & comment updates via **Socket.IO**.
-* Drag-and-drop **Kanban board** with persistent column ordering.
-* Optimistic UI updates with automatic rollback on API failure.
-* Automated unit & integration tests (Jest + Supertest) and **Docker Compose** setup.
+* **Mongoose 9 `next is not a function`:** Mongoose 9 removed callback `next` from schema `pre()` hooks; use `async function ()` or throw synchronously instead.
+* **CORS / Cookie issues:** Verify `CLIENT_URL` in `backend/.env` / Vercel env vars matches your frontend origin without a trailing slash, and `withCredentials: true` is enabled in `frontend/src/api/axios.js`.

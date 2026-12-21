@@ -4,10 +4,13 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyToken } from '../utils/jwt.js';
 
 export const authenticate = asyncHandler(async (req, res, next) => {
-  let token = req.cookies?.token;
+  // Prioritize tab-specific Bearer token over shared browser cookie to support multi-tab sessions
+  let token = req.headers.authorization?.startsWith('Bearer ')
+    ? req.headers.authorization.split(' ')[1]
+    : null;
 
-  if (!token && req.headers.authorization?.startsWith('Bearer ')) {
-    token = req.headers.authorization.split(' ')[1];
+  if (!token) {
+    token = req.cookies?.token;
   }
 
   if (!token) {
@@ -22,5 +25,6 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   }
 
   req.user = user;
+  req.token = token;
   next();
 });

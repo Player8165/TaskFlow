@@ -42,11 +42,14 @@ export default function App() {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    const path = window.location.pathname;
     const isOAuthCallback =
-      window.location.pathname === '/login' &&
-      new URLSearchParams(window.location.search).has('code');
+      path === '/login' && new URLSearchParams(window.location.search).has('code');
+    const hasTabToken = Boolean(sessionStorage.getItem('taskflow_tab_token'));
+    const isAuthFormPage = path === '/login' || path === '/register';
 
-    if (!PUBLIC_NO_AUTH_PATHS.has(window.location.pathname) && !isOAuthCallback) {
+    // On /login or /register in a fresh tab (no tab token yet), don't auto-login via another tab's cookie
+    if (!PUBLIC_NO_AUTH_PATHS.has(path) && !isOAuthCallback && !(isAuthFormPage && !hasTabToken)) {
       dispatch(fetchCurrentUser());
     }
   }, [dispatch]);

@@ -84,7 +84,7 @@ export default function AppLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-gradient-to-b from-peacock via-peacock to-spruce text-lace shadow-xl transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-gradient-to-b from-peacock via-peacock to-spruce text-lace shadow-xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -104,7 +104,7 @@ export default function AppLayout() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 p-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -150,7 +150,7 @@ export default function AppLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-arctic bg-white/90 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-arctic bg-white/95 px-4 backdrop-blur lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
             className="cursor-pointer rounded-lg p-1.5 text-peacock hover:bg-arctic/40"
@@ -162,7 +162,7 @@ export default function AppLayout() {
           <ThemeSwitcher placement="down" compact />
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:px-6 sm:py-5 lg:px-7 lg:py-5">
           <Outlet />
         </main>
       </div>

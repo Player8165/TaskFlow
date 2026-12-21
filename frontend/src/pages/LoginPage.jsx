@@ -5,10 +5,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Sparkles, CheckCircle2, Users, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Users, ShieldCheck } from 'lucide-react';
 import { loginUser, clearAuthError } from '../features/auth/authSlice';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+import Logo from '../components/ui/Logo';
 import ThemeSwitcher from '../components/ui/ThemeSwitcher';
 import SocialAuthButtons from '../components/auth/SocialAuthButtons';
 
@@ -64,8 +65,8 @@ export default function LoginPage() {
 
           <div className="relative">
             <div className="inline-flex items-center gap-2.5 rounded-2xl bg-white/10 px-3.5 py-2 backdrop-blur-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-ballet to-sage text-peacock">
-                <Sparkles className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-peacock text-white ring-1 ring-white/20">
+                <Logo className="h-5 w-5" />
               </span>
               <span className="text-lg font-extrabold tracking-tight text-white">TaskFlow</span>
             </div>
@@ -101,7 +102,7 @@ export default function LoginPage() {
         <div className="bg-white p-6 sm:p-9 md:col-span-7">
           <div className="mb-6 text-center md:text-left">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-lace px-3 py-1 text-xs font-bold text-peacock ring-1 ring-sage/50 md:hidden">
-              <Sparkles className="h-3.5 w-3.5 text-spruce" />
+              <Logo className="h-4 w-4 text-peacock" />
               TaskFlow
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-peacock sm:text-3xl">

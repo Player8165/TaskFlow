@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import Logo from '../ui/Logo';
 
 const navLinks = [
   { to: '/privacy-policy', label: 'Privacy Policy' },
@@ -17,7 +18,7 @@ export default function LegalLayout({ title, subtitle, lastUpdated, children }) 
             to="/login"
             className="flex items-center gap-2 text-base font-extrabold tracking-tight text-lace no-underline hover:text-bubblegum"
           >
-            <ShieldCheck className="h-5 w-5 text-ballet" />
+            <Logo className="h-5 w-5 text-white" />
             <span>TaskFlow</span>
           </Link>
 

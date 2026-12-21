@@ -10,13 +10,13 @@ import {
   LogOut,
   Menu,
   X,
-  Sparkles,
 } from 'lucide-react';
 import { logoutUser } from '../../features/auth/authSlice';
 import api from '../../api/axios';
 import { getCached, setCached } from '../../utils/cache';
 import Avatar from '../ui/Avatar';
 import ThemeSwitcher from '../ui/ThemeSwitcher';
+import Logo from '../ui/Logo';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -90,8 +90,8 @@ export default function AppLayout() {
       >
         <div className="flex h-16 items-center justify-between border-b border-sapphire/25 px-5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-ballet to-sage text-peacock shadow-sm">
-              <Sparkles className="h-5 w-5" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-peacock text-white ring-1 ring-sapphire/40 shadow-sm">
+              <Logo className="h-6 w-6" />
             </span>
             <span className="text-lg font-extrabold tracking-tight text-lace">TaskFlow</span>
           </div>
@@ -158,7 +158,10 @@ export default function AppLayout() {
           >
             <Menu className="h-6 w-6" />
           </button>
-          <span className="text-base font-extrabold text-peacock">TaskFlow</span>
+          <span className="flex items-center gap-2 text-base font-extrabold text-peacock">
+            <Logo className="h-5 w-5 text-peacock" />
+            TaskFlow
+          </span>
           <ThemeSwitcher placement="down" compact />
         </header>
 

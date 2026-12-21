@@ -5,13 +5,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Users, ShieldCheck } from 'lucide-react';
 import { registerUser, clearAuthError } from '../features/auth/authSlice';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Logo from '../components/ui/Logo';
 import ThemeSwitcher from '../components/ui/ThemeSwitcher';
 import SocialAuthButtons from '../components/auth/SocialAuthButtons';
+import AuthShowcasePanel from '../components/auth/AuthShowcasePanel';
 
 const registerSchema = z
   .object({
@@ -24,12 +24,6 @@ const registerSchema = z
     message: 'Passwords do not match',
     path: ['confirmPassword'],
   });
-
-const highlights = [
-  { icon: CheckCircle2, text: 'Launch projects and track every milestone' },
-  { icon: Users, text: 'Collaborate effortlessly across roles & teams' },
-  { icon: ShieldCheck, text: 'Sign up with email, Google, or Facebook' },
-];
 
 export default function RegisterPage() {
   const dispatch = useDispatch();
@@ -63,45 +57,7 @@ export default function RegisterPage() {
         <ThemeSwitcher placement="down" compact />
       </div>
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-arctic/80 bg-white shadow-2xl md:grid-cols-12">
-        {/* Vibrant Brand Showcase Panel */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-peacock via-spruce to-sapphire p-8 text-lace md:col-span-5 md:flex">
-          <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-ballet/35 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-16 -left-16 h-52 w-52 rounded-full bg-pistachio/35 blur-2xl" />
-
-          <div className="relative">
-            <div className="inline-flex items-center gap-2.5 rounded-2xl bg-white/10 px-3.5 py-2 backdrop-blur-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-peacock text-white ring-1 ring-white/20">
-                <Logo className="h-5 w-5" />
-              </span>
-              <span className="text-lg font-extrabold tracking-tight text-white">TaskFlow</span>
-            </div>
-
-            <h2 className="mt-8 text-3xl font-extrabold leading-tight text-white!">
-              Build momentum from day one.
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-arctic">
-              Create your workspace in seconds and bring clarity to every task your team owns.
-            </p>
-          </div>
-
-          <ul className="relative mt-8 space-y-3.5 text-sm">
-            {highlights.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lace text-peacock">
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span className="text-lace/95">{text}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="relative mt-8 flex items-center gap-2">
-            <span className="h-2.5 w-8 rounded-full bg-sage" />
-            <span className="h-2.5 w-2.5 rounded-full bg-ballet" />
-            <span className="h-2.5 w-2.5 rounded-full bg-lace" />
-            <span className="h-2.5 w-2.5 rounded-full bg-arctic" />
-          </div>
-        </div>
+        <AuthShowcasePanel />
 
         {/* Register Form Panel */}
         <div className="bg-white p-6 sm:p-9 md:col-span-7">

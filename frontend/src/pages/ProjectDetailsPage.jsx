@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, UserPlus, UserMinus, ArrowLeft, LayoutGrid, List as ListIcon, Search, GripVertical, Clock, RefreshCw } from 'lucide-react';
+import { Plus, UserPlus, UserMinus, ArrowLeft, LayoutGrid, List as ListIcon, Search, GripVertical, Clock, RefreshCw, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { invalidatePrefix } from '../utils/cache';
@@ -13,6 +13,7 @@ import Input from '../components/ui/Input';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import Avatar from '../components/ui/Avatar';
+import TaskCommentsModal from '../components/ui/TaskCommentsModal';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/StateViews';
 
 const TASK_STATUSES = ['Todo', 'In Progress', 'Review', 'Completed', 'Cancelled'];
@@ -50,6 +51,7 @@ export default function ProjectDetailsPage() {
   const [taskSearch, setTaskSearch] = useState('');
   const [taskPriorityFilter, setTaskPriorityFilter] = useState('');
   const [draggedTaskId, setDraggedTaskId] = useState(null);
+  const [commentsTask, setCommentsTask] = useState(null);
   const [activity, setActivity] = useState([]);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityActionFilter, setActivityActionFilter] = useState('');
@@ -435,23 +437,31 @@ export default function ProjectDetailsPage() {
           ) : viewMode === 'list' ? (
             <div className="divide-y divide-arctic/70 rounded-xl border border-arctic bg-white shadow-xs">
               {filteredTasks.map((task) => (
-                <Link
+                <div
                   key={task._id}
-                  to={`/tasks/${task._id}`}
                   className="flex flex-col justify-between gap-2 p-4 transition hover:bg-lace/35 sm:flex-row sm:items-center"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-peacock">{task.title}</p>
+                  <Link to={`/tasks/${task._id}`} className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-peacock hover:underline">{task.title}</p>
                     <p className="mt-0.5 text-xs text-spruce">
                       Assignee: {task.assignedTo?.name || 'Unassigned'}
                       {task.dueDate && ` • Due ${new Date(task.dueDate).toLocaleDateString()}`}
                     </p>
-                  </div>
+                  </Link>
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCommentsTask(task)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-arctic bg-white px-2 py-1 text-xs font-semibold text-spruce hover:bg-arctic/40 hover:text-peacock"
+                      title="View & add comments"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>{task.commentCount || 0}</span>
+                    </button>
                     <Badge label={task.priority} />
                     <Badge label={task.status} />
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           ) : (
@@ -496,9 +506,20 @@ export default function ProjectDetailsPage() {
                           </div>
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
                             <Badge label={task.priority} />
-                            <span className="text-[11px] font-medium text-spruce">
-                              {task.assignedTo?.name || 'Unassigned'}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCommentsTask(task)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-spruce hover:bg-arctic/50 hover:text-peacock"
+                                title="View & add comments"
+                              >
+                                <MessageSquare className="h-3 w-3" />
+                                {task.commentCount || 0}
+                              </button>
+                              <span className="text-[11px] font-medium text-spruce">
+                                {task.assignedTo?.name || 'Unassigned'}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -639,6 +660,19 @@ export default function ProjectDetailsPage() {
           </div>
         </form>
       </Modal>
+
+      <TaskCommentsModal
+        task={commentsTask}
+        onClose={() => setCommentsTask(null)}
+        onCommentAdded={(taskId) => {
+          invalidatePrefix('tasks:');
+          setTasks((prev) =>
+            prev.map((t) =>
+              t._id === taskId ? { ...t, commentCount: (t.commentCount || 0) + 1 } : t
+            )
+          );
+        }}
+      />
     </div>
   );
 }

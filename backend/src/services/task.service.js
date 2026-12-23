@@ -160,8 +160,26 @@ export const listTasks = async (query, user) => {
     Task.countDocuments(filter),
   ]);
 
+  const taskIds = tasks.map((t) => t._id);
+  const commentCounts =
+    taskIds.length > 0
+      ? await Comment.aggregate([
+          { $match: { taskId: { $in: taskIds } } },
+          { $group: { _id: '$taskId', count: { $sum: 1 } } },
+        ])
+      : [];
+  const countMap = commentCounts.reduce((acc, item) => {
+    acc[item._id.toString()] = item.count;
+    return acc;
+  }, {});
+
+  const tasksWithCounts = tasks.map((t) => ({
+    ...t,
+    commentCount: countMap[t._id.toString()] || 0,
+  }));
+
   return {
-    tasks,
+    tasks: tasksWithCounts,
     pagination: {
       total,
       page,

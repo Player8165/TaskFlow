@@ -14,6 +14,7 @@ import {
   GripVertical,
   AlertTriangle,
   Calendar,
+  MessageSquare,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -22,6 +23,7 @@ import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
+import TaskCommentsModal from '../components/ui/TaskCommentsModal';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/StateViews';
 
 const TASK_STATUSES = ['Todo', 'In Progress', 'Review', 'Completed', 'Cancelled'];
@@ -77,6 +79,7 @@ export default function MyTasksPage() {
   const [error, setError] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [commentsTask, setCommentsTask] = useState(null);
 
   const {
     register,
@@ -579,6 +582,15 @@ export default function MyTasksPage() {
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
+                          onClick={() => setCommentsTask(task)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-spruce hover:bg-arctic/50 hover:text-peacock"
+                          title="View & add comments"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5" />
+                          <span>{task.commentCount || 0}</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => openEditModal(task)}
                           className="cursor-pointer rounded-lg p-1.5 text-spruce hover:bg-arctic/50 hover:text-peacock"
                           title="Edit task"
@@ -648,12 +660,23 @@ export default function MyTasksPage() {
                       </p>
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
                         <Badge label={task.priority} />
-                        {task.dueDate && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-spruce">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(task.dueDate).toLocaleDateString()}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCommentsTask(task)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-spruce hover:bg-arctic/50 hover:text-peacock"
+                            title="Comments"
+                          >
+                            <MessageSquare className="h-3 w-3" />
+                            {task.commentCount || 0}
+                          </button>
+                          {task.dueDate && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-spruce">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(task.dueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -796,6 +819,19 @@ export default function MyTasksPage() {
           </div>
         </form>
       </Modal>
+
+      <TaskCommentsModal
+        task={commentsTask}
+        onClose={() => setCommentsTask(null)}
+        onCommentAdded={(taskId) => {
+          invalidatePrefix('tasks:');
+          setTasks((prev) =>
+            prev.map((t) =>
+              t._id === taskId ? { ...t, commentCount: (t.commentCount || 0) + 1 } : t
+            )
+          );
+        }}
+      />
     </div>
   );
 }
